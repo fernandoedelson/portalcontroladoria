@@ -701,7 +701,8 @@ def register_workflow_routes(app):
         db.session.commit()
         if request.form.get("ajax"):
             return jsonify(ok=True, titulo=n.titulo_exibicao,
-                           quando=fuso.local(n.updated_at).strftime("%H:%M"))
+                           quando=fuso.local(n.updated_at).strftime("%H:%M"),
+                           carimbo=n.updated_at.isoformat())
         return redirect(url_for("notas", n=n.id))
 
     _COR_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -709,7 +710,7 @@ def register_workflow_routes(app):
     def _limpa_tinta(raw):
         """Valida e reconstroi a pagina manuscrita so com numeros, cores #hex e
         ferramentas conhecidas (nada vindo do navegador passa cru). None = invalido."""
-        if len(raw) > 6_000_000:
+        if len(raw) > 20_000_000:
             return None
         try:
             d = json.loads(raw)

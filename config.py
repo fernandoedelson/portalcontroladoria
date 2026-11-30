@@ -24,6 +24,9 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     MAX_CONTENT_LENGTH = 64 * 1024 * 1024  # 64 MB por upload
+    # campos de formulário (não arquivo): o padrão do Werkzeug 3.1 é 500 KB e recusava (413) a nota
+    # escrita à mão depois de poucas páginas, no salvamento automático e no botão Salvar
+    MAX_FORM_MEMORY_SIZE = 24 * 1024 * 1024
     UPLOAD_DIR = UPLOAD_DIR
     DATA_DIR = DATA_DIR
     ALLOWED_EXTENSIONS = {".xlsm", ".xlsx"}

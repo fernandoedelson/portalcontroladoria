@@ -12,7 +12,9 @@
 
 <!-- ===== editor: largura total no topo ===== -->
 {% if atual %}
-<section class="notas-editor cor-{{ atual.color }}" id="notas-editor">
+<section class="notas-editor cor-{{ atual.color }}" id="notas-editor"
+         data-chave="{{ current_user.id }}-{{ atual.id }}" data-carimbo="{{ atual.updated_at.isoformat() if atual.updated_at else '' }}">
+  <div class="ne-alerta" id="ne-alerta" role="alert" hidden><span id="ne-alerta-txt"></span><span class="ne-alerta-btns" id="ne-alerta-btns"></span></div>
   <form method="post" action="/nota/{{ atual.id }}/salvar" id="form-nota">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
     <input type="hidden" name="color" id="nota-cor" value="{{ atual.color }}"/>
@@ -208,6 +210,15 @@
     .ne-socaneta{margin-left:.3rem;white-space:nowrap}
     .ne-caderno{height:62vh}
   }
+  .ne-alerta{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;
+             padding:.6rem .8rem;margin-bottom:.7rem;border-radius:8px;font-size:.9rem;font-weight:600}
+  .ne-alerta[hidden]{display:none}
+  .ne-alerta-erro{background:rgba(178,58,46,.14);border:1px solid #b23a2e}
+  .ne-alerta-ok{background:rgba(46,106,83,.14);border:1px solid #2E6A53}
+  .ne-alerta-btns{display:flex;gap:.4rem;flex-wrap:wrap}
+  /* escrevendo à caneta, puxar a folha para baixo não atualiza a página */
+  html,body{overscroll-behavior-y:contain}
+  .ne-caderno{overscroll-behavior:contain}
   .ne-zoom{display:inline-flex;align-items:center;gap:.25rem}
   .ne-zoom-val{min-width:58px;height:38px;border:1px solid rgba(127,127,127,.35);border-radius:8px;
                background:transparent;color:inherit;font:inherit;font-size:.85rem;cursor:pointer;
@@ -252,27 +263,105 @@
   var editor=document.getElementById('notas-editor');
   var campos=form.querySelectorAll('.ne-titulo, .ne-corpo');
   var timer=null, sujo=false, versao=0;
+  var enviando=false, deNovo=false, desde=0, falhas=0, tRasc=null;
+  var ESPERA_MAX=8000;           // escrevendo sem parar, grava mesmo assim a cada 8 s
+  var carimbo=editor.getAttribute('data-carimbo'), CHAVE='nota-'+editor.getAttribute('data-chave');
+  var campoTinta=document.getElementById('nota-ink'), campoMini=document.getElementById('nota-ink-thumb');
+  var campoCor=document.getElementById('nota-cor'), rascunhoRetido=false;
+
+  // ---------- rascunho no aparelho (IndexedDB: cabe a escrita à mão inteira) ----------
+  var banco=null;
+  function abreBanco(){
+    if(!banco) banco=new Promise(function(ok,erro){
+      var r=indexedDB.open('portal-notas',1);
+      r.onupgradeneeded=function(){ r.result.createObjectStore('rascunhos'); };
+      r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ erro(r.error); };
+    });
+    return banco;
+  }
+  function noBanco(modo, fazer){
+    return abreBanco().then(function(db){ return new Promise(function(ok,erro){
+      var t=db.transaction('rascunhos',modo), r=fazer(t.objectStore('rascunhos'));
+      t.oncomplete=function(){ ok(r && r.result); }; t.onerror=function(){ erro(t.error); };
+    }); });
+  }
+  function foto(){
+    return { titulo:form.elements['title'].value, corpo:form.elements['body'].value, cor:campoCor.value,
+             tinta:campoTinta.value, mini:campoMini.value, base:carimbo, quando:Date.now() };
+  }
+  var semRascunho=false;
+  function guardaRascunho(){
+    clearTimeout(tRasc); tRasc=null;
+    if(rascunhoRetido) return;          // há um rascunho antigo esperando a sua decisão: não sobrescrever
+    var f=foto();
+    noBanco('readwrite',function(o){ return o.put(f,CHAVE); }).catch(function(){ semRascunho=true; });
+  }
+  function apagaRascunho(){
+    clearTimeout(tRasc); tRasc=null;
+    noBanco('readwrite',function(o){ return o['delete'](CHAVE); }).catch(function(){});
+  }
+
+  // ---------- aviso bem visível (também na tela cheia) ----------
+  var alerta=document.getElementById('ne-alerta'), alertaTxt=document.getElementById('ne-alerta-txt'), alertaBtns=document.getElementById('ne-alerta-btns');
+  function mostra(texto, tipo, botoes){
+    alertaTxt.textContent=texto; alerta.className='ne-alerta ne-alerta-'+tipo; alertaBtns.innerHTML='';
+    (botoes||[]).forEach(function(b){
+      var e=document.createElement('button'); e.type='button'; e.className='btn btn-sm '+(b[2]||'btn-outline'); e.textContent=b[0];
+      e.addEventListener('click',b[1]); alertaBtns.appendChild(e);
+    });
+    alerta.hidden=false;
+  }
+  function esconde(){ alerta.hidden=true; }
+
+  function falhou(motivo){
+    falhas++;
+    var onde = semRascunho ? ' Não feche nem atualize esta página.' : ' O que você fez está guardado neste aparelho.';
+    status.textContent='NÃO SALVO no portal';
+    mostra('Não salvou no portal: '+motivo+'.'+onde+' Vou tentar de novo sozinho.', 'erro',
+           [['Tentar agora', function(){ salvar(); }, 'btn-primary']]);
+    clearTimeout(timer); timer=setTimeout(salvar, Math.min(60000, 5000*Math.pow(2, falhas-1)));
+  }
 
   function salvar(){
+    clearTimeout(timer); timer=null;
+    if(rascunhoRetido) return;
+    if(enviando){ deNovo=true; return; }       // uma gravação por vez: a antiga nunca passa por cima da nova
+    enviando=true; desde=0;
     var v=versao;
     var dados=new FormData(form);
     dados.append('ajax','1');
-    status.textContent='Salvando…';
+    if(!falhas) status.textContent='Salvando…';
     fetch(form.action,{method:'POST',body:dados})
-      .then(function(r){return r.json();})
+      .then(function(r){
+        if((r.headers.get('content-type')||'').indexOf('json')<0){
+          throw new Error(r.status===413 ? 'a nota ficou grande demais' : (r.redirected ? 'a sua sessão expirou (entre de novo em outra aba)' : 'erro '+r.status));
+        }
+        return r.json();
+      })
       .then(function(d){
-        if(d.ok===false){ status.textContent=d.erro||'Não foi possível salvar.'; return; }
-        if(v===versao) sujo=false;
-        status.textContent='Salvo às '+d.quando; })
-      .catch(function(){ status.textContent='Não foi possível salvar — tente o botão Salvar.'; });
+        enviando=false;
+        if(d.ok===false){ falhou(d.erro||'o portal recusou a gravação'); return; }
+        carimbo=d.carimbo||carimbo;
+        if(falhas){ falhas=0; esconde(); }
+        status.textContent='Salvo às '+d.quando;
+        if(v===versao){ sujo=false; apagaRascunho(); } else guardaRascunho();
+        if(deNovo){ deNovo=false; salvar(); }
+      })
+      .catch(function(e){ enviando=false; deNovo=false; falhou(navigator.onLine===false ? 'sem internet' : (e && e.message && e.message!=='Failed to fetch' ? e.message : 'falha de conexão')); });
   }
   function agendarSalvar(ms){
-    sujo=true; versao++; status.textContent='Editando…';
-    clearTimeout(timer); timer=setTimeout(salvar, ms||1200);
+    sujo=true; versao++; if(!falhas) status.textContent='Editando…';
+    if(!tRasc) tRasc=setTimeout(guardaRascunho, 250);     // primeiro o aparelho, depois o portal
+    if(!desde) desde=Date.now();
+    clearTimeout(timer); timer=setTimeout(salvar, Math.max(0, Math.min(ms||1200, ESPERA_MAX-(Date.now()-desde))));
   }
   campos.forEach(function(c){ c.addEventListener('input',function(){ agendarSalvar(1200); }); });
-  window.addEventListener('beforeunload',function(e){ if(sujo){ e.preventDefault(); e.returnValue=''; } });
-  form.addEventListener('submit',function(){ sujo=false; });
+  window.addEventListener('beforeunload',function(e){ if(sujo){ guardaRascunho(); e.preventDefault(); e.returnValue=''; } });
+  // saindo, trocando de aplicativo ou bloqueando a tela: guarda já (no celular o aviso de saída não aparece)
+  window.addEventListener('pagehide',function(){ if(sujo) guardaRascunho(); });
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden' && sujo){ guardaRascunho(); salvar(); } });
+  window.addEventListener('online',function(){ if(sujo) salvar(); });
+  form.addEventListener('submit',function(){ if(sujo) guardaRascunho(); sujo=false; });   // o rascunho só sai quando o portal confirmar
 
   // trocar a cor: aplica na hora no editor (visual) e salva
   var CORES=['padrao','amarelo','verde','azul','rosa'];
@@ -738,6 +827,54 @@
   // (para nao esconder o conteudo atras de uma folha em branco)
   var inicial = (!doc.strokes.length && corpo.value.trim()) ? 'texto' : 'caneta';
   aplicaModo(inicial);
+
+  // ---------- recuperar o que ficou sem salvar ----------
+  function resumoTinta(t){
+    var d=null; try{ d=typeof t==='string' ? JSON.parse(t) : t; }catch(e){}
+    if(!d || !d.strokes) return '0';
+    var pts=0; d.strokes.forEach(function(s){ pts+=(s.p||[]).length; });
+    return [d.strokes.length, pts, d.strokes.length ? d.pag : 0].join('/');
+  }
+  function aplicaRascunho(r){
+    rascunhoRetido=false;
+    form.elements['title'].value=r.titulo; form.elements['body'].value=r.corpo; campoCor.value=r.cor;
+    CORES.forEach(function(c){ editor.classList.remove('cor-'+c); }); editor.classList.add('cor-'+r.cor);
+    if(r.tinta){
+      var d=JSON.parse(r.tinta);
+      doc.strokes=d.strokes||[]; doc.pag=Math.min(MAXPAG, Math.max(1, d.pag|0)); doc.dir=d.dir==='h'?'h':'v'; doc.h=doc.pag*PH;
+      pilha.length=0; faixa=new WeakMap(); aplicaDir();
+      aplicaModo(doc.strokes.length ? 'caneta' : 'texto');
+      if(!painel.hidden){ dimensiona(); redesenhaBase(); compoe(); }
+      mudou();
+    } else agendarSalvar(200);
+    salvar();
+  }
+  (function(){
+    var doPortal={ titulo:form.elements['title'].value, corpo:form.elements['body'].value, cor:campoCor.value, tinta:resumoTinta(document.getElementById('ink-data').textContent) };
+    noBanco('readonly',function(o){ return o.get(CHAVE); }).then(function(r){
+      if(!r) return;
+      var igual = r.titulo===doPortal.titulo && r.corpo.replace(/\r/g,'')===doPortal.corpo.replace(/\r/g,'') && r.cor===doPortal.cor && (!r.tinta || resumoTinta(r.tinta)===doPortal.tinta);
+      if(igual){ apagaRascunho(); return; }
+      var hora=new Date(r.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      function descarta(){ rascunhoRetido=false; apagaRascunho(); location.reload(); }
+      if(r.base===carimbo && !sujo){
+        // o portal não mudou desde então: é só o que não deu tempo de salvar
+        aplicaRascunho(r);
+        mostra('Recuperei o que não tinha sido salvo ('+hora+').', 'ok',
+               [['Ficar com o recuperado', esconde, 'btn-primary'],
+                ['Voltar à versão anterior', function(){ if(confirm('Descartar o que foi recuperado e voltar à versão que estava no portal?')){ esconde(); aplicaRascunho(doPortalCompleto); } }]]);
+      } else {
+        // a nota foi alterada no portal depois deste rascunho (outro aparelho, por exemplo): você escolhe
+        rascunhoRetido=true; clearTimeout(timer);
+        mostra('Há um rascunho não salvo neste aparelho ('+hora+'), e a nota mudou no portal depois disso. Qual você quer?', 'erro',
+               [['Usar o rascunho', function(){ esconde(); aplicaRascunho(r); }, 'btn-primary'],
+                ['Descartar o rascunho', function(){ if(confirm('Descartar o rascunho deste aparelho? Não dá para desfazer.')) descarta(); }]]);
+      }
+    }).catch(function(){ semRascunho=true; });
+  })();
+  // guarda a versão que veio do portal, para o "Voltar à versão anterior"
+  var doPortalCompleto={ titulo:form.elements['title'].value, corpo:form.elements['body'].value, cor:campoCor.value,
+                         tinta:JSON.stringify(doc), mini:'', base:carimbo, quando:Date.now() };
 
   // celular: tira o esmaecido da barra de ferramentas quando ja rolou ate o fim
   var ferrBar=document.querySelector('.ne-ferr');
