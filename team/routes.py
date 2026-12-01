@@ -2251,6 +2251,7 @@ def register_team_routes(app):
             "team/avisos_empresas.html", linhas=linhas, comp=comp, hist=hist,
             cfg={k: av.config(k) for k in av.PADRAO}, ligado=av.ligado(),
             email_on=team_alerts.EMAIL_ENABLED, email_via=team_alerts.email_via(),
+            anexo_padrao=av.anexo_padrao(), anexo_cc=av.COPIA_CONTROLADORIA, anexo_ext=sorted(av.EXT_ANEXO),
             marcadas=sum(1 for l in linhas if l["c"].avisar_prazo and l["contatos"]),
             meu_email=current_user.email)
 
@@ -2283,6 +2284,50 @@ def register_team_routes(app):
                   f"{r['vence']} de vencimento" +
                   (f", {r['falhas']} falha(s)." if r["falhas"] else "."), "success")
         return redirect(url_for("team_avisos_empresas"))
+
+    @app.route("/avisos-empresas/anexo", methods=["POST"])
+    @team_required
+    def team_avisos_anexo():
+        """E-mail avulso a UMA empresa, com um anexo, sempre copiando a Controladoria."""
+        import os
+        from team import avisos_empresas as av
+        volta = redirect(url_for("team_avisos_empresas") + "#com-anexo")
+        c = db.session.get(Company, _int(request.form.get("company_id")) or 0)
+        assunto = (request.form.get("assunto") or "").strip()[:240]
+        corpo = (request.form.get("corpo") or "").strip()
+        arq = request.files.get("arquivo")
+        if not c:
+            flash("Escolha a empresa.", "warning")
+            return volta
+        if not assunto or not corpo:
+            flash("Preencha o assunto e o texto.", "warning")
+            return volta
+        if not arq or not arq.filename:
+            flash("Escolha o arquivo para anexar.", "warning")
+            return volta
+        nome = os.path.basename(arq.filename.replace("\\", "/"))
+        if os.path.splitext(nome)[1].lower() not in av.EXT_ANEXO:
+            flash("Tipo de arquivo não permitido. Use PDF, Excel, Word, PowerPoint, imagem, CSV, TXT ou ZIP.", "warning")
+            return volta
+        dados = arq.read(av.MAX_ANEXO + 1)
+        if not dados:
+            flash("O arquivo está vazio.", "warning")
+            return volta
+        if len(dados) > av.MAX_ANEXO:
+            flash("Arquivo maior que 20 MB. Reduza ou compacte antes de enviar.", "warning")
+            return volta
+        if request.form.get("guardar"):
+            set_setting("anexo_emp_assunto", assunto)
+            set_setting("anexo_emp_corpo", corpo)
+        ok, det = av.envia_com_anexo(c, assunto, corpo, nome, dados, quem=current_user.id)
+        log_audit(current_user.id, "email_com_anexo", "company", f"{c.id} {c.name}: {nome}")
+        if ok:
+            flash(f"E-mail com “{nome}” enviado a {c.name}, com cópia para {av.COPIA_CONTROLADORIA}.", "success")
+        elif det == "email_desligado":
+            flash("O canal de e-mail está desligado neste ambiente: nada foi enviado (ficou registrado como simulado).", "info")
+        else:
+            flash(f"Não enviou: {det or 'falha no envio'}.", "warning")
+        return volta
 
     @app.route("/avisos-empresas/teste", methods=["POST"])
     @team_required

@@ -61,7 +61,7 @@ def _sem_administradores(to_addr):
     return ", ".join(e for e in itens if e.lower() not in admins)
 
 
-def send_email(to_addr, subject, body, lista=False, teste=False, html=None, anexos=None, calendario=None):
+def send_email(to_addr, subject, body, lista=False, teste=False, html=None, anexos=None, calendario=None, cc=None):
     """Envia e-mail pelo canal configurado. Retorna (ok, erro) sem lancar.
 
     `lista=True`: destino vem de uma lista de destinatarios (vale para qualquer
@@ -76,12 +76,14 @@ def send_email(to_addr, subject, body, lista=False, teste=False, html=None, anex
     if not to_addr:
         return False, "sem_destinatario"
     extra = {"calendario": calendario} if calendario else {}
+    if cc:
+        extra["cc"] = cc
     if SMTP_USER:
         return _send_email_smtp(to_addr, subject, body, html, anexos, **extra)
     return send_email_outlook(to_addr, subject, body, html, anexos, **extra)
 
 
-def _send_email_smtp(to_addr, subject, body, html=None, anexos=None, calendario=None):
+def _send_email_smtp(to_addr, subject, body, html=None, anexos=None, calendario=None, cc=None):
     import smtplib
     from email.message import EmailMessage
     if not SMTP_PASSWORD:
@@ -90,6 +92,8 @@ def _send_email_smtp(to_addr, subject, body, html=None, anexos=None, calendario=
     msg["Subject"] = subject
     msg["From"] = f"Controladoria J&F <{SMTP_FROM}>"
     msg["To"] = to_addr
+    if cc:
+        msg["Cc"] = cc
     msg.set_content(body)
     if html:
         msg.add_alternative(html, subtype="html")
@@ -112,7 +116,7 @@ def _send_email_smtp(to_addr, subject, body, html=None, anexos=None, calendario=
         return False, f"{type(e).__name__}: {e}"
 
 
-def send_email_outlook(to_addr, subject, body, html=None, anexos=None, calendario=None):
+def send_email_outlook(to_addr, subject, body, html=None, anexos=None, calendario=None, cc=None):
     """Envia e-mail pela instancia local do Outlook (COM) — so em Windows.
 
     Retorna (ok, error). Se pywin32/Outlook indisponivel, retorna (False, motivo)
@@ -128,6 +132,8 @@ def send_email_outlook(to_addr, subject, body, html=None, anexos=None, calendari
             outlook = win32.Dispatch("Outlook.Application")
             mail = outlook.CreateItem(0)  # olMailItem
             mail.To = to_addr
+            if cc:
+                mail.CC = cc
             mail.Subject = subject
             if html:
                 mail.HTMLBody = html

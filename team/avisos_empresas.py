@@ -200,6 +200,61 @@ def reenvia_link(empresa, quem=None):
     return ok, (", ".join(emails) if ok else (det or "falha no envio"))
 
 
+COPIA_CONTROLADORIA = "controladoria@jfsa.com.br"
+ANEXO_ASSUNTO = "Controladoria J&F — {empresa}"
+ANEXO_CORPO = """Olá, {empresa}.
+
+Segue em anexo o documento da Controladoria J&F.
+
+Qualquer dúvida, é só responder este e-mail.
+
+Controladoria J&F"""
+EXT_ANEXO = {".pdf", ".xlsx", ".xlsm", ".xls", ".csv", ".docx", ".doc", ".pptx", ".ppt",
+             ".png", ".jpg", ".jpeg", ".zip", ".txt"}
+MAX_ANEXO = 20 * 1024 * 1024
+
+
+def anexo_padrao():
+    """Texto padrão do e-mail avulso com anexo (o que a pessoa escolheu guardar)."""
+    return (get_setting("anexo_emp_assunto") or ANEXO_ASSUNTO, get_setting("anexo_emp_corpo") or ANEXO_CORPO)
+
+
+def _marcadores(txt, empresa):
+    comp = current_competency()
+    dados = {"empresa": empresa.name, "competencia": comp.label if comp else "",
+             "hoje": fuso.hoje().strftime("%d/%m/%Y"), "prazo": "", "du": "", "mes_envio": ""}
+    try:
+        return txt.format(**dados)
+    except (KeyError, IndexError, ValueError):
+        return txt                      # marcador digitado errado não derruba o envio
+
+
+def envia_com_anexo(empresa, assunto, corpo, nome_arquivo, dados, quem=None):
+    """E-mail avulso a uma empresa, com um anexo, sempre com cópia para a Controladoria.
+    Vai para todos os contatos ativos da empresa. Retorna (ok, detalhe)."""
+    import mimetypes
+    from html import escape
+    from team import alerts
+    emails = [x.email for x in empresa.contatos if x.active and x.email]
+    if not emails:
+        return False, "A empresa não tem responsável com e-mail cadastrado."
+    assunto = _marcadores(assunto, empresa)
+    corpo = _marcadores(corpo, empresa)
+    html = ('<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1b2a3a;line-height:1.5;">'
+            + escape(corpo).replace("\n", "<br>\n") + "</div>")
+    mime = mimetypes.guess_type(nome_arquivo)[0] or "application/octet-stream"
+    ok, err = alerts.send_email(", ".join(emails), assunto, corpo, lista=True, html=html,
+                                anexos=[(nome_arquivo, dados, mime)], cc=COPIA_CONTROLADORIA)
+    comp = current_competency()
+    db.session.add(CompanyNoticeLog(
+        company_id=empresa.id, competency_id=(comp.id if comp else None), kind="anexo",
+        to_addr=(", ".join(emails) + " | cc " + COPIA_CONTROLADORIA)[:400], subject=assunto[:240],
+        status=("enviado" if ok else ("simulado" if err == "email_desligado" else "falhou")),
+        detail=((err or "") + f" anexo={nome_arquivo}")[:300], sent_at=datetime.utcnow(), sent_by=quem))
+    db.session.commit()
+    return ok, (err or "")
+
+
 def emails_de_controle():
     """Para quem vai o protocolo de envio: a lista "Protocolo" (Comunicação).
     O administrador não recebe por ser administrador."""

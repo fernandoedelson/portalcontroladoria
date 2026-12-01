@@ -83,6 +83,46 @@
     </tbody></table></div>
 </div>
 
+<div class="card" id="com-anexo">
+  <h2>Enviar e-mail com anexo a uma empresa</h2>
+  <p class="text-muted text-sm mb-2">Um envio por vez: escolha a empresa, ajuste o texto se quiser e anexe o arquivo.
+    Vai para todos os responsáveis cadastrados da empresa e <strong>sempre com cópia para {{ anexo_cc }}</strong>.
+    Marcadores: <code>{empresa}</code>, <code>{competencia}</code>, <code>{hoje}</code>.</p>
+  <form method="post" action="/avisos-empresas/anexo" enctype="multipart/form-data" id="form-anexo" style="display:flex;flex-direction:column;gap:.8rem;max-width:760px;">
+    {{ csrf() }}
+    <div class="form-row"><label class="field-label" for="an-empresa">Empresa</label>
+      <select class="input" id="an-empresa" name="company_id" required style="width:100%;">
+        <option value="">— escolha a empresa —</option>
+        {% for l in linhas %}{% set mails = l.contatos|map(attribute='email')|list %}
+        <option value="{{ l.c.id }}" data-emails="{{ mails|join('; ') }}" {{ 'disabled' if not mails }}>{{ l.c.name }}{{ '' if mails else ' — sem e-mail cadastrado' }}</option>
+        {% endfor %}
+      </select>
+      <div class="help-txt" id="an-dest">Escolha a empresa para ver quem recebe.</div></div>
+    <div class="form-row"><label class="field-label" for="an-assunto">Assunto</label>
+      <input class="input" id="an-assunto" name="assunto" maxlength="240" style="width:100%;" value="{{ anexo_padrao[0] }}" required/></div>
+    <div class="form-row"><label class="field-label" for="an-corpo">Texto</label>
+      <textarea class="input" id="an-corpo" name="corpo" rows="9" required style="width:100%;">{{ anexo_padrao[1] }}</textarea></div>
+    <div class="form-row"><label class="field-label" for="an-arquivo">Anexo (até 20 MB)</label>
+      <input class="input" id="an-arquivo" type="file" name="arquivo" required accept="{{ anexo_ext|join(',') }}"/></div>
+    <label class="chk"><input type="checkbox" name="guardar" value="1"/> Guardar este assunto e texto como o padrão dos próximos envios</label>
+    <div><button class="btn btn-primary" type="submit">{{ icone('mail') }} Enviar com anexo</button></div>
+  </form>
+</div>
+<script>
+(function(){
+  var sel=document.getElementById('an-empresa'), dest=document.getElementById('an-dest'), f=document.getElementById('form-anexo');
+  if(!sel) return;
+  function quem(){ var o=sel.options[sel.selectedIndex]; return (o && o.getAttribute('data-emails')) || ''; }
+  sel.addEventListener('change', function(){
+    dest.textContent = quem() ? 'Para: '+quem()+'  ·  cópia: {{ anexo_cc }}' : 'Escolha a empresa para ver quem recebe.';
+  });
+  f.addEventListener('submit', function(e){
+    var arq=document.getElementById('an-arquivo').files[0];
+    if(!confirm('Enviar “'+(arq?arq.name:'')+'” para '+sel.options[sel.selectedIndex].text+'?\n\nPara: '+quem()+'\nCópia: {{ anexo_cc }}')) e.preventDefault();
+  });
+})();
+</script>
+
 <div class="card">
   <h2>Enviar agora</h2>
   <div class="flex gap-2" style="flex-wrap:wrap;">
@@ -121,7 +161,7 @@
     <tr>
       <td class="text-sm text-muted">{{ (h.sent_at|local).strftime('%d/%m %H:%M') }}</td>
       <td>{{ h.company.name if h.company else '—' }}</td>
-      <td><span class="kind-chip">{{ {'data':'data','lembrete':'lembrete agenda'}.get(h.kind, 'vence hoje') }}</span></td>
+      <td><span class="kind-chip">{{ {'data':'data','lembrete':'lembrete agenda','anexo':'com anexo'}.get(h.kind, 'vence hoje') }}</span></td>
       <td class="text-sm">{{ h.to_addr }}</td>
       <td class="text-sm">{{ h.subject }}</td>
       <td><span class="st st-{{ 'aprovado' if h.status=='enviado' else ('validando' if h.status=='simulado' else 'reprovado') }}">{{ h.status }}</span>
