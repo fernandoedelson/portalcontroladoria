@@ -158,6 +158,7 @@
     <div class="form-row"><label class="field-label" for="an-empresa">Empresa</label>
       <select class="input" id="an-empresa" name="company_id" required style="width:100%;">
         <option value="">— escolha a empresa —</option>
+        <option value="todas" data-emails="cada empresa recebe no e-mail dos seus próprios responsáveis">★ Todas as empresas com responsáveis cadastrados</option>
         {% for l in linhas %}{% set mails = l.contatos|map(attribute='email')|list %}
         <option value="{{ l.c.id }}" data-emails="{{ mails|join('; ') }}" {{ 'disabled' if not mails }}>{{ l.c.name }}{{ '' if mails else ' — sem e-mail cadastrado' }}</option>
         {% endfor %}
@@ -183,7 +184,9 @@
   });
   f.addEventListener('submit', function(e){
     var arq=document.getElementById('an-arquivo').files[0];
-    if(!confirm('Enviar “'+(arq?arq.name:'')+'” para '+sel.options[sel.selectedIndex].text+'?\n\nPara: '+quem()+'\nCópia: {{ anexo_cc }}')) e.preventDefault();
+    var tds=sel.value==='todas', n=0;
+    if(tds){ for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value && sel.options[i].value!=='todas' && !sel.options[i].disabled) n++; } }
+    if(!confirm('Enviar “'+(arq?arq.name:'')+'” para '+(tds? n+' empresas (um e-mail para cada, com os responsáveis de cada uma)' : sel.options[sel.selectedIndex].text)+'?\n\nPara: '+quem()+'\nCópia: {{ anexo_cc }}')) e.preventDefault();
   });
 })();
 </script>

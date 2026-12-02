@@ -2278,11 +2278,12 @@ def register_team_routes(app):
         import os
         from team import avisos_empresas as av
         volta = redirect("/empresas/anexo")
-        c = db.session.get(Company, _int(request.form.get("company_id")) or 0)
+        todas = request.form.get("company_id") == "todas"
+        c = None if todas else db.session.get(Company, _int(request.form.get("company_id")) or 0)
         assunto = (request.form.get("assunto") or "").strip()[:240]
         corpo = (request.form.get("corpo") or "").strip()
         arq = request.files.get("arquivo")
-        if not c:
+        if not c and not todas:
             flash("Escolha a empresa.", "warning")
             return volta
         if not assunto or not corpo:
@@ -2305,6 +2306,29 @@ def register_team_routes(app):
         if request.form.get("guardar"):
             set_setting("anexo_emp_assunto", assunto)
             set_setting("anexo_emp_corpo", corpo)
+        if todas:
+            alvo = [x for x in Company.query.order_by(Company.name).all()
+                    if any(t.active and t.email for t in x.contatos)]
+            if not alvo:
+                flash("Nenhuma empresa tem responsável com e-mail cadastrado.", "warning")
+                return volta
+            enviados, falhas, simulados = 0, [], 0
+            for emp in alvo:
+                ok, det = av.envia_com_anexo(emp, assunto, corpo, nome, dados, quem=current_user.id)
+                if ok:
+                    enviados += 1
+                elif det == "email_desligado":
+                    simulados += 1
+                else:
+                    falhas.append(f"{emp.name}: {det or 'falha'}")
+            log_audit(current_user.id, "email_com_anexo", "company", f"TODAS ({len(alvo)}): {nome}")
+            if simulados:
+                flash("O canal de e-mail está desligado neste ambiente: nada foi enviado (ficou registrado como simulado).", "info")
+            if enviados:
+                flash(f"E-mail com “{nome}” enviado a {enviados} de {len(alvo)} empresas, com cópia para {av.COPIA_CONTROLADORIA}.", "success")
+            if falhas:
+                flash("Não enviou para: " + "; ".join(falhas[:10]) + ".", "warning")
+            return volta
         ok, det = av.envia_com_anexo(c, assunto, corpo, nome, dados, quem=current_user.id)
         log_audit(current_user.id, "email_com_anexo", "company", f"{c.id} {c.name}: {nome}")
         if ok:
