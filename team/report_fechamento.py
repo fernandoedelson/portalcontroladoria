@@ -317,3 +317,21 @@ def rodar(ref=None):
     r = envia(comp, ref, tipo=tipo)
     r["tipo"] = tipo
     return r
+
+
+def tabela_reunioes(comp, q):
+    """Linhas da tabela "Reuniões de resultados": uma por empresa do report, com a reunião do ciclo."""
+    from datetime import datetime
+    from team import agenda
+    linhas = []
+    for g, _rot in GRUPOS:
+        for l in q["grupos"][g]:
+            c = l["empresa"]
+            reu = agenda.reuniao_do_ciclo(c.id, comp)
+            linhas.append({"empresa": c, "resp": agenda.membro_da_empresa(c.id), "pode": True,
+                           "dia": agenda.dia_reuniao(c.id, comp), "reuniao": reu,
+                           "extra": len(agenda.dias_reuniao(c.id, comp)) > 1,
+                           "avisar": bool(c.avisar_prazo)})
+    linhas.sort(key=lambda x: (x["reuniao"] is None, x["reuniao"].inicio if x["reuniao"] else datetime.max,
+                               x["empresa"].name))
+    return {"linhas": linhas, "agendadas": sum(1 for x in linhas if x["reuniao"]), "total": len(linhas)}

@@ -510,12 +510,24 @@ self.addEventListener('notificationclick', e => {
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
+    @app.route("/onde-fica")
+    @login_required
+    def onde_fica_tela():
+        """Guia 'onde fica cada coisa': o que a pessoa quer fazer -> a tela."""
+        if not current_user.is_team:
+            abort(403)
+        from team import onde_fica
+        return render_template("onde_fica.html", grupos=onde_fica.por_grupo())
+
     # ---------------- Busca global ----------------
     @app.route("/buscar")
     @login_required
     def buscar():
         q = (request.args.get("q") or "").strip()
         grupos = []
+        if len(q) >= 2 and current_user.is_team:
+            from team import onde_fica
+            grupos.append(("Onde fica", onde_fica.busca(q)))
         if len(q) >= 2 and current_user.is_controladoria:
             like = f"%{q}%"
             from team.models import Activity, Project, Indicator, TeamMember

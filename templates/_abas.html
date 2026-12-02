@@ -1,0 +1,14 @@
+{# Faixa de abas das famílias de telas: cada família é um "lugar" só, com as abas lado a lado #}
+{% macro abas(familia, ativa) %}
+{% set FAM = {
+  'reunioes': [('resultados', 'Reuniões de resultados', '/reunioes'), ('agenda', 'Agenda e horários', '/agenda-reunioes'),
+               ('links', 'Links por empresa', '/reunioes/links'), ('convites', 'Convites e configuração', '/reunioes/convites')],
+  'empresas': [('cadastro', 'Cadastro (Entidades)', '/admin?tab=carteira'), ('carteira', 'Carteira do Time', '/carteira'),
+               ('avisos', 'Avisos de prazo', '/avisos-empresas'), ('anexo', 'E-mail com anexo', '/empresas/anexo')],
+  'fechamento': [('report', 'Report do Fechamento', '/report-fechamento'), ('cronograma', 'Cronograma', '/cronograma'),
+                 ('resumo', 'Resumo semanal', '/resumo')]
+} %}
+<nav class="abas" aria-label="Seções desta área">
+  {% for k, rot, href in FAM[familia] %}<a href="{{ href }}" class="aba {{ 'on' if k == ativa }}"{{ ' aria-current="page"'|safe if k == ativa }}>{{ rot }}</a>{% endfor %}
+</nav>
+{% endmacro %}

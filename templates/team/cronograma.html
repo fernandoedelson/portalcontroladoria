@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_abas.html" import abas %}
 {% block title %}Cronograma de Fechamento{% endblock %}
 {% block content %}
 {% macro campo_escopo(p, esc, sel_ids) %}
@@ -25,6 +26,7 @@
     <div class="sub">Cadastre as atividades recorrentes, seus responsáveis e o dia útil de vencimento.
       Depois gere as atividades do mês, de um período ou do ano inteiro.</div></div>
 </div>
+{{ abas('fechamento', 'cronograma') }}
 
 <!-- ===== gerar ===== -->
 <div class="card">

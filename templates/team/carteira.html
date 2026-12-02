@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_abas.html" import abas %}
 {% block title %}Carteira do Time{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -6,6 +7,7 @@
     <div class="sub">Quais empresas cada profissional atende e o que cada uma exige.</div></div>
   {% if not escopo %}<a href="/export/carteira.xlsx" class="btn btn-outline btn-sm">{{ icone("download") }} Excel</a>{% endif %}
 </div>
+{{ abas('empresas', 'carteira') }}
 
 <div class="card">
   <h2>Carga por pessoa</h2>

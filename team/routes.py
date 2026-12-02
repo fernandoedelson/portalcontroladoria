@@ -2068,24 +2068,7 @@ def register_team_routes(app):
         if cid:
             comp = db.session.get(Competency, cid) or comp
         q = rf.montar(comp, fuso.hoje())
-        reunioes = None
-        from team import agenda
-        linhas, vistos = [], set()
-        for g, _rot in rf.GRUPOS:
-            for l in q["grupos"][g]:
-                c = l["empresa"]
-                vistos.add(c.id)
-                reu = agenda.reuniao_do_ciclo(c.id, comp)
-                resp = agenda.membro_da_empresa(c.id)
-                pode = current_user.is_team
-                linhas.append({"empresa": c, "resp": resp, "pode": pode,
-                               "dia": agenda.dia_reuniao(c.id, comp), "reuniao": reu,
-                               "extra": len(agenda.dias_reuniao(c.id, comp)) > 1,
-                               "avisar": bool(c.avisar_prazo)})
-        linhas.sort(key=lambda x: (x["reuniao"] is None, x["reuniao"].inicio if x["reuniao"] else datetime.max,
-                                   x["empresa"].name))
-        reunioes = {"linhas": linhas, "agendadas": sum(1 for x in linhas if x["reuniao"]),
-                    "total": len(linhas)}
+        reunioes = rf.tabela_reunioes(comp, q)
         return render_template(
             "team/report_fechamento.html", q=q, docs=rf.DOCS, grupos=rf.GRUPOS, reunioes=reunioes,
             ligado=rf.ligado(), inicio_du=rf.config("report_inicio_du"),
@@ -2231,6 +2214,7 @@ def register_team_routes(app):
     # AVISO DE PRAZO ÀS EMPRESAS (e-mail automático para os contatos)
     # ==================================================================
     @app.route("/avisos-empresas")
+    @app.route("/empresas/anexo")
     @team_required
     def team_avisos_empresas():
         from team import avisos_empresas as av
@@ -2245,10 +2229,12 @@ def register_team_routes(app):
             linhas.append({"c": c, "segmento": (a.segment if a else None),
                            "prazo": prazo, "du": du,
                            "contatos": [x for x in c.contatos if x.active]})
-        hist = (CompanyNoticeLog.query
-                .order_by(CompanyNoticeLog.sent_at.desc()).limit(40).all())
+        aba = "anexo" if request.path == "/empresas/anexo" else "avisos"
+        qh = CompanyNoticeLog.query
+        qh = qh.filter(CompanyNoticeLog.kind == "anexo") if aba == "anexo" else qh.filter(CompanyNoticeLog.kind != "anexo")
+        hist = qh.order_by(CompanyNoticeLog.sent_at.desc()).limit(40).all()
         return render_template(
-            "team/avisos_empresas.html", linhas=linhas, comp=comp, hist=hist,
+            "team/avisos_empresas.html", linhas=linhas, comp=comp, hist=hist, aba=aba,
             cfg={k: av.config(k) for k in av.PADRAO}, ligado=av.ligado(),
             email_on=team_alerts.EMAIL_ENABLED, email_via=team_alerts.email_via(),
             anexo_padrao=av.anexo_padrao(), anexo_cc=av.COPIA_CONTROLADORIA, anexo_ext=sorted(av.EXT_ANEXO),
@@ -2291,7 +2277,7 @@ def register_team_routes(app):
         """E-mail avulso a UMA empresa, com um anexo, sempre copiando a Controladoria."""
         import os
         from team import avisos_empresas as av
-        volta = redirect(url_for("team_avisos_empresas") + "#com-anexo")
+        volta = redirect("/empresas/anexo")
         c = db.session.get(Company, _int(request.form.get("company_id")) or 0)
         assunto = (request.form.get("assunto") or "").strip()[:240]
         corpo = (request.form.get("corpo") or "").strip()

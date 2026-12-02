@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% from "_abas.html" import abas %}
 {% block title %}Resumo{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>Resumo do fechamento</h1>
     <div class="sub">Como está o cumprimento do cronograma de fechamento — sem precisar abrir cada tela.</div></div>
 </div>
+{{ abas('fechamento', 'resumo') }}
 
 <div class="card"{% if snap %} data-sem-aviso-push{% endif %}>
   {% if snap %}

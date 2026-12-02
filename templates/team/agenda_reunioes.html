@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Agenda de reuniões{% endblock %}
+{% from "_abas.html" import abas %}
+{% block title %}{{ {'agenda': 'Agenda e horários', 'links': 'Links por empresa', 'convites': 'Convites e configuração'}[aba] }} · Reuniões{% endblock %}
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>{% endmacro %}
 {% block content %}
 <style>
@@ -27,14 +28,17 @@
   .ag-lote-corpo form { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; margin:0; }
 </style>
 
+{% set tit = {'agenda': ('Agenda e horários', 'Cada responsável tem a sua agenda. A empresa marca sempre no dia útil seguinte ao prazo dela, com o responsável dela. Reuniões de pessoas diferentes podem acontecer ao mesmo tempo.'),
+                  'links': ('Links por empresa', 'O link de cada empresa, o dia, a duração, o link do Teams e os responsáveis que recebem os convites.'),
+                  'convites': ('Convites e configuração', 'Quem entra em cada convite, o padrão de título, duração e janela, e a simulação da jornada da empresa.')}[aba] %}
 <div class="page-head">
-  <div><h1>Agenda de reuniões</h1>
-    <div class="sub">Cada responsável tem a sua agenda. A empresa marca sempre no dia útil seguinte ao prazo dela, com o responsável dela. Reuniões de pessoas diferentes podem acontecer ao mesmo tempo.</div></div>
-  {% if gestao %}<a href="/comunicacao#listas" class="btn btn-outline">{{ icone('mail') }} Líderes copiados ({{ fixos }})</a>{% endif %}
+  <div><h1>{{ tit[0] }}</h1><div class="sub">{{ tit[1] }}</div></div>
+  {% if gestao and aba == 'convites' %}<a href="/comunicacao#listas" class="btn btn-outline">{{ icone('mail') }} Líderes copiados ({{ fixos }})</a>{% endif %}
 </div>
-<p class="rel-links">Relacionado: <a href="/report-fechamento#reunioes">Reuniões de resultados (marcar e remarcar)</a> · <a href="/avisos-empresas">Avisos às empresas</a> · <a href="/avisos-empresas#com-anexo">E-mail com anexo</a> · <a href="/comunicacao#listas">Listas de e-mail</a></p>
+{{ abas('reunioes', aba) }}
+<p class="rel-links">Relacionado: <a href="/avisos-empresas">Avisos de prazo às empresas</a> · <a href="/empresas/anexo">E-mail com anexo</a> · <a href="/comunicacao#listas">Listas de e-mail</a></p>
 
-
+{% if aba == 'agenda' %}
 <div class="card">
   <h2>Agenda de {{ membro.name if membro else 'uso geral (link sem empresa)' }}</h2>
   {% if gestao %}
@@ -132,7 +136,9 @@
     {% for r in passadas %}{{ r.inicio.strftime('%d/%m') }} {{ r.company.name if r.company else r.nome }}{{ ' (cancelada)' if r.status == 'cancelada' }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 </div>
 
-{% if gestao %}
+{% endif %}
+
+{% if gestao and aba == 'convites' %}
 <div class="card">
   <h2>Quem entra em cada convite</h2>
   <p class="text-sm" style="margin:0;">Sempre: <strong>quem marcou</strong>, os <strong>responsáveis da empresa</strong> (Administração › Entidades),
@@ -204,8 +210,11 @@
   </form>
 </div>
 
+{% endif %}
+
+{% if gestao and aba == 'links' %}
 <div class="card" id="links-empresa">
-  <h2>Links por empresa</h2>
+  <h2>Uma linha por empresa</h2>
   <p class="text-muted text-sm mb-2">Cada empresa tem o seu link, o seu dia, a sua duração e o seu link do Teams. Edite quantas linhas quiser e clique em <strong>Salvar alterações</strong> uma vez.
     Em <strong>Detalhes</strong> ficam os responsáveis da empresa (quem recebe os convites) e o link de agendamento.</p>
 

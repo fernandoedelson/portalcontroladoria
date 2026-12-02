@@ -47,7 +47,14 @@ def register_agenda_routes(app):
         m = _meu_membro()
         return m.id if m else None
 
+    ABAS_AGENDA = {"/agenda-reunioes": "agenda", "/reunioes/links": "links", "/reunioes/convites": "convites"}
+
     def _volta(membro_id):
+        """Volta para a aba de onde veio a ação (agenda, links ou convites)."""
+        from urllib.parse import urlparse
+        origem = urlparse(request.referrer or "").path
+        if origem in ABAS_AGENDA:
+            return redirect(f"{origem}?membro={membro_id or 0}")
         return redirect(url_for("team_agenda_reunioes", membro=(membro_id or 0)))
 
     # ==================================================================
@@ -64,7 +71,7 @@ def register_agenda_routes(app):
     @app.route("/agenda/manual", methods=["POST"])
     @team_required
     def team_agenda_manual():
-        volta = redirect(url_for("team_report_fechamento") + "#reunioes")
+        volta = redirect(url_for("team_reunioes"))
         cid = request.form.get("company_id", type=int)
         if not cid or not _pode_marcar(cid):
             abort(403)
@@ -87,7 +94,7 @@ def register_agenda_routes(app):
     @team_required
     def team_agenda_remarcar(rid):
         """Remarca a reunião de uma empresa: cancela o convite anterior e cria o novo."""
-        volta = redirect(url_for("team_report_fechamento") + "#reunioes")
+        volta = redirect(url_for("team_reunioes"))
         r = db.session.get(Reuniao, rid) or abort(404)
         if not _pode_marcar(r.company_id):
             abort(403)
@@ -118,16 +125,19 @@ def register_agenda_routes(app):
         agenda.cancelar(r)
         log_audit(current_user.id, "reuniao_manual_removida", "reuniao", str(rid))
         flash(f"Reunião de {r.nome} removida e o cancelamento foi enviado a todos os envolvidos.", "success")
-        return redirect(url_for("team_report_fechamento") + "#reunioes")
+        return redirect(url_for("team_reunioes"))
 
     # ==================================================================
     # TELA INTERNA
     # ==================================================================
     @app.route("/agenda-reunioes")
+    @app.route("/reunioes/links")
+    @app.route("/reunioes/convites")
     @team_required
     def team_agenda_reunioes():
         from team.models_workflow import ListaEmail
         gestao = current_user.is_team
+        aba = ABAS_AGENDA.get(request.path, "agenda")
         membro_id = _membro_arg()
         if not _pode_agenda(membro_id):
             membro_id = (_meu_membro().id if _meu_membro() else None)
@@ -168,7 +178,7 @@ def register_agenda_routes(app):
                                  "reuniao": agenda.reuniao_do_ciclo(c.id)})
         return render_template(
             "team/agenda_reunioes.html", cfg=agenda.cfg, ativo=agenda.ativo(), dias=agenda.DIAS,
-            gestao=gestao, membros=membros, membro_id=membro_id,
+            gestao=gestao, aba=aba, membros=membros, membro_id=membro_id,
             segmentos=sorted({a.segment for a in CompanyAssignment.query.all() if a.segment}),
             membro=(db.session.get(TeamMember, membro_id) if membro_id else None),
             janelas=AgendaJanela.query.filter(AgendaJanela.member_id == membro_id)
@@ -437,8 +447,23 @@ def register_agenda_routes(app):
             else:
                 flash("A empresa ainda não tem dia de reunião definido.", "warning")
         if request.form.get("voltar") == "report":
-            return redirect(url_for("team_report_fechamento") + "#reunioes")
+            return redirect(url_for("team_reunioes"))
         return _volta(_membro_arg())
+
+    @app.route("/reunioes")
+    @team_required
+    def team_reunioes():
+        """Reuniões de resultados: quem já marcou, marcar à mão, remarcar, 2º dia, reenviar."""
+        from team import report_fechamento as rf
+        from models import Competency, current_competency
+        comp = current_competency()
+        cid = request.args.get("comp", type=int)
+        if cid:
+            comp = db.session.get(Competency, cid) or comp
+        q = rf.montar(comp, fuso.hoje())
+        return render_template("team/reunioes.html", comp=comp, reunioes=rf.tabela_reunioes(comp, q),
+                               competencias=Competency.query.order_by(
+                                   Competency.year.desc(), Competency.month.desc()).limit(12).all())
 
     def _minutos(txt):
         try:
@@ -504,7 +529,7 @@ def register_agenda_routes(app):
             else:
                 flash(msg, "warning")
         if request.form.get("voltar") == "report":
-            return redirect(url_for("team_report_fechamento") + "#reunioes")
+            return redirect(url_for("team_reunioes"))
         return _volta(_membro_arg())
 
     @app.route("/agenda-reunioes/link/<int:cid>/local", methods=["POST"])

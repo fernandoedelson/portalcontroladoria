@@ -8,7 +8,7 @@
 
 <div class="card">
   <form method="get" action="/buscar" class="flex gap-1">
-    <input class="input" name="q" value="{{ q }}" autofocus placeholder="Empresa, atividade, projeto, indicador, pessoa…"/>
+    <input class="input" name="q" value="{{ q }}" autofocus placeholder="O que você quer fazer? Empresa, atividade, projeto, pessoa…"/>
     <button class="btn btn-primary" type="submit">Buscar</button>
   </form>
 </div>
@@ -17,7 +17,7 @@
 <div class="empty-box">
   <div class="empty-ico">{{ icone('search', 28) }}</div>
   <p><strong>Nada encontrado para “{{ q }}”.</strong></p>
-  <p class="text-muted text-sm">Tente parte do nome da empresa, do projeto ou da atividade.</p>
+  <p class="text-muted text-sm">Tente parte do nome da empresa, do projeto ou da atividade — ou veja <a href="/onde-fica">onde fica cada coisa</a>.</p>
 </div>
 {% endif %}
 

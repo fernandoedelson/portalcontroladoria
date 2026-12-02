@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_abas.html" import abas %}
 {% block title %}Administração{% endblock %}
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>{% endmacro %}
 {% macro perfil(r) %}{{ {'admin':'Administrador','controladoria':'Controladoria','lideranca':'Liderança','profissional':'Profissional','empresa':'Empresa'}.get(r, r) }}{% endmacro %}
@@ -8,13 +9,13 @@
     <div class="sub">{% if restrito %}Entidades: responsável, entregas, aviso de prazo e contatos.{% else %}Cadastro dos dados-mestre: time, carteira, empresas, usuários e template.{% endif %}</div></div>
 </div>
 
+<div id="abas-empresas">{{ abas("empresas", "cadastro") }}</div>
 <div class="adm-tabs" id="adm-tabs">
   {% if not restrito %}<button class="adm-tab" data-tab="time">Time <span class="cnt">{{ members|length }}</span></button>{% endif %}
   <button class="adm-tab" data-tab="carteira">Entidades <span class="cnt">{{ assignments|length }}</span></button>
   {% if not restrito %}<button class="adm-tab" data-tab="org">Organização <span class="cnt">{{ companies|length }}</span></button>
   <button class="adm-tab" data-tab="sistema">Sistema</button>
-  <a class="adm-tab" href="/alertas">Alertas</a>
-  <a class="adm-tab" href="/avisos-empresas">Avisos às empresas</a>{% if ws_atual == 'principal' and current_user.is_admin %}<a class="adm-tab" href="/admin/espacos">Espaços de trabalho</a>{% endif %}{% endif %}
+  {% if ws_atual == 'principal' and current_user.is_admin %}<a class="adm-tab" href="/admin/espacos">Espaços de trabalho</a>{% endif %}{% endif %}
 </div>
 
 <!-- Formularios das linhas editaveis (HTML nao permite <form> dentro de <tr>;
@@ -407,27 +408,17 @@
             <span class="ent-cod">Código {{ a.company.code }}</span>
             <div class="ent-contatos" style="grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;text-align:left;">
               <input type="hidden" name="{{ P }}ct_presente" value="1"/>
-              <strong class="text-sm">Responsáveis da empresa (recebem o aviso de prazo do fechamento)</strong>
+              <strong class="text-sm">Responsáveis da empresa</strong> <span class="text-muted text-sm">(recebem o aviso de prazo e os convites das reuniões)</span>
               <label class="text-sm" style="display:inline-flex;flex-direction:row;align-items:center;gap:.4rem;">Grupo no report do fechamento
                 <select class="input input-sm" name="{{ P }}grupo_report" style="width:auto;">
                   <option value="" {{ 'selected' if not a.company.grupo_report }}>automático</option>
                   <option value="consolidado" {{ 'selected' if a.company.grupo_report=='consolidado' }}>Consolidado</option>
                   <option value="demais" {{ 'selected' if a.company.grupo_report=='demais' }}>Demais</option></select></label>
               <label class="chk chk-sm" style="display:inline-flex;flex-direction:row;align-items:center;gap:.4rem;"><input type="checkbox" name="{{ P }}avisar" value="1" {{ 'checked' if a.company.avisar_prazo }}/> Enviar o aviso de prazo a esta empresa</label>
-              <div class="ct-lista" data-prefixo="{{ P }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;">
-              {% for ct in a.company.contatos %}
-              <div class="flex gap-1 mb-1" style="flex-wrap:wrap;">
-                <input class="input input-sm" name="{{ P }}ct{{ ct.id }}_nome" value="{{ ct.name or '' }}" placeholder="nome" style="width:140px;"/>
-                <input class="input input-sm" type="email" name="{{ P }}ct{{ ct.id }}_email" value="{{ ct.email }}" style="width:230px;"/>
-                <label class="chk chk-sm" style="display:inline-flex;flex-direction:row;align-items:center;gap:.4rem;"><input type="checkbox" name="{{ P }}ct{{ ct.id }}_excluir" value="1"/> remover</label>
-              </div>
-              {% else %}<span class="text-muted text-sm ct-vazio">Nenhum responsável cadastrado.</span>{% endfor %}
-              </div>
-              <div class="flex gap-1 ct-novo" data-aid="{{ a.id }}" style="flex-wrap:wrap;align-items:center;"><span class="text-muted text-sm">Novo:</span>
-                <input class="input input-sm" name="{{ P }}novo_nome" placeholder="nome" style="width:140px;"/>
-                <input class="input input-sm" type="text" name="{{ P }}novo_email" placeholder="email@empresa.com" style="width:230px;"/>
-                <button type="button" class="btn btn-outline btn-sm ct-incluir">Incluir</button>
-                <span class="text-sm ct-msg" role="status"></span>
+              <div class="text-sm" style="text-align:left;">
+                {% for ct in a.company.contatos if ct.active %}<div>{{ ct.name or '—' }} <span class="text-muted">{{ ct.email }}</span></div>
+                {% else %}<span class="text-muted">Nenhum responsável cadastrado.</span>{% endfor %}
+                <a href="/reunioes/links" class="text-sm">Incluir, trocar ou remover responsáveis → Reuniões › Links por empresa</a>
               </div>
             </div>
           </div>
@@ -719,41 +710,6 @@ document.querySelectorAll('.ent-mais').forEach(function(b){
     d.hidden=!abre; b.setAttribute('aria-expanded', abre); b.textContent=abre?'Fechar':'Detalhes';
   });
 });
-// ==== Entidades: incluir responsável da empresa sem recarregar a tela ====
-document.querySelectorAll('.ct-incluir').forEach(function(b){
-  var box=b.closest('.ct-novo'), msg=box.querySelector('.ct-msg');
-  var nome=box.querySelector('input[name$="novo_nome"]'), mail=box.querySelector('input[name$="novo_email"]');
-  var lista=box.parentNode.querySelector('.ct-lista'), P=lista.getAttribute('data-prefixo');
-  function aviso(t,erro){ msg.textContent=t; msg.style.color=erro?'var(--danger,#b3261e)':'var(--success,#1b7a3d)'; }
-  function linha(c){
-    var d=document.createElement('div'); d.className='flex gap-1 mb-1'; d.style.flexWrap='wrap';
-    var n=document.createElement('input'); n.className='input input-sm'; n.name=P+'ct'+c.id+'_nome'; n.value=c.nome; n.placeholder='nome'; n.style.width='140px';
-    var e=document.createElement('input'); e.className='input input-sm'; e.type='email'; e.name=P+'ct'+c.id+'_email'; e.value=c.email; e.style.width='230px';
-    var l=document.createElement('label'); l.className='chk chk-sm'; l.style.cssText='display:inline-flex;flex-direction:row;align-items:center;gap:.4rem;';
-    var x=document.createElement('input'); x.type='checkbox'; x.name=P+'ct'+c.id+'_excluir'; x.value='1';
-    l.appendChild(x); l.appendChild(document.createTextNode(' remover'));
-    d.appendChild(n); d.appendChild(e); d.appendChild(l); return d;
-  }
-  function incluir(){
-    if(!mail.value.trim()){ aviso('Informe o e-mail.',true); mail.focus(); return; }
-    b.disabled=true; aviso('Incluindo…',false);
-    var fd=new FormData(); fd.append('nome',nome.value); fd.append('email',mail.value);
-    fetch('/admin/carteira/'+box.getAttribute('data-aid')+'/contato',{method:'POST',body:fd})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok&&j.ok,j:j}; }); })
-      .then(function(res){
-        if(!res.ok){ aviso(res.j.erro||'Não foi possível incluir.',true); return; }
-        var v=lista.querySelector('.ct-vazio'); if(v) v.remove();
-        res.j.contatos.forEach(function(c){ lista.appendChild(linha(c)); });
-        nome.value=''; mail.value='';
-        aviso(res.j.contatos.length>1?res.j.contatos.length+' responsáveis incluídos.':'Incluído.',false);
-        mail.focus();
-      })
-      .catch(function(){ aviso('Falha de conexão. Tente de novo.',true); })
-      .then(function(){ b.disabled=false; });
-  }
-  b.addEventListener('click',incluir);
-  mail.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); incluir(); } });
-});
 // ==== Carteira: marcar entidades para mover de cluster ====
 (function(){
   var todas=document.getElementById('sel-todas'), btn=document.getElementById('btn-mover'), n=document.getElementById('n-sel');
@@ -806,6 +762,7 @@ document.querySelectorAll('.ct-incluir').forEach(function(b){
     panes.forEach(function(p){var on=(p.dataset.pane===name); if(on)found=true; p.style.display=on?'block':'none';});
     if(!found){name=tabs[0].dataset.tab; panes.forEach(function(p){p.style.display=(p.dataset.pane===name)?'block':'none';});}
     tabs.forEach(function(t){t.classList.toggle('active', t.dataset.tab===name);});
+    var fx=document.getElementById('abas-empresas'); if(fx) fx.hidden=(name!=='carteira');
     try{localStorage.setItem('adm-tab',name);}catch(e){}
     history.replaceState(null,'','/admin?tab='+name);
   }

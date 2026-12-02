@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Onde fica cada coisa{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Onde fica cada coisa</h1>
+    <div class="sub">Pensou em algo que precisa fazer? Procure aqui o que você quer e o caminho até a tela certa.</div></div>
+</div>
+<div class="notas-busca" role="search" style="margin-bottom:1rem;">
+  {{ icone('search') }}
+  <input type="search" id="of-filtro" placeholder="Ex.: reenviar link, 2º dia, duração, feriado, anexo…" aria-label="Filtrar" autofocus/>
+</div>
+<p class="text-muted text-sm" id="of-vazio" hidden>Nada encontrado. Tente uma palavra mais curta.</p>
+{% for grupo, itens in grupos %}
+<div class="card of-grupo">
+  <h2>{{ grupo }}</h2>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th scope="col">Quero…</th><th scope="col">Fica em</th></tr></thead>
+    <tbody>{% for i in itens %}
+      <tr class="of-linha"><td>{{ i.quero }}</td><td><a href="{{ i.url }}">{{ i.onde }}</a></td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endfor %}
+<script>
+(function(){
+  var f=document.getElementById('of-filtro'), v=document.getElementById('of-vazio');
+  function norm(t){ return (t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+  f.addEventListener('input', function(){
+    var ps=norm(f.value).split(/\s+/).filter(Boolean), alguma=false;
+    document.querySelectorAll('.of-linha').forEach(function(tr){
+      var t=norm(tr.textContent), ok=ps.every(function(p){ return t.indexOf(p)>=0; });
+      tr.hidden=!ok; if(ok) alguma=true;
+    });
+    document.querySelectorAll('.of-grupo').forEach(function(g){ g.hidden=!g.querySelector('.of-linha:not([hidden])'); });
+    v.hidden=alguma || !ps.length;
+  });
+})();
+</script>
+{% endblock %}

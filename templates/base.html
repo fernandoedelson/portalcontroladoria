@@ -295,12 +295,18 @@
           <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="sb-group-items">
-      <a href="/report-fechamento#reunioes" class="sb-link {{ 'active' if false }}" title="Marcar, remarcar, liberar o 2º dia e reenviar convites">
+      <a href="/reunioes" class="sb-link {{ 'active' if cur=='/reunioes' }}" title="Marcar, remarcar, liberar o 2º dia e reenviar convites">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
         <span class="sb-label">Reuniões de resultados</span></a>
-      <a href="/agenda-reunioes" class="sb-link {{ 'active' if cur=='/agenda-reunioes' }}" title="Horários de atendimento, links por empresa e convites">
+      <a href="/agenda-reunioes" class="sb-link {{ 'active' if cur=='/agenda-reunioes' }}" title="Horários de atendimento de cada responsável e reuniões marcadas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
-        <span class="sb-label">Agenda de Reuniões</span></a>
+        <span class="sb-label">Agenda e horários</span></a>
+      <a href="/reunioes/links" class="sb-link {{ 'active' if cur=='/reunioes/links' }}" title="Link, dia, duração e Teams de cada empresa, e quem recebe o convite">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+        <span class="sb-label">Links por empresa</span></a>
+      <a href="/reunioes/convites" class="sb-link {{ 'active' if cur=='/reunioes/convites' }}" title="Quem entra em cada convite, padrões e simulação">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+        <span class="sb-label">Convites e configuração</span></a>
         </div>
       </div>
       <div class="sb-group" data-g="empresas">
@@ -315,9 +321,12 @@
       <a href="/carteira" class="sb-link {{ 'active' if cur=='/carteira' }}" title="Quem cuida de cada empresa">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
         <span class="sb-label">Carteira do Time</span></a>
-      <a href="/avisos-empresas" class="sb-link {{ 'active' if cur=='/avisos-empresas' }}" title="Aviso de prazo e e-mail com anexo para as empresas">
+      <a href="/avisos-empresas" class="sb-link {{ 'active' if cur=='/avisos-empresas' }}" title="O aviso automático de prazo do fechamento">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-        <span class="sb-label">Avisos às Empresas</span></a>
+        <span class="sb-label">Avisos de prazo</span></a>
+      <a href="/empresas/anexo" class="sb-link {{ 'active' if cur=='/empresas/anexo' }}" title="Envio avulso de um arquivo a uma empresa, com cópia para a Controladoria">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        <span class="sb-label">E-mail com anexo</span></a>
         </div>
       </div>
       <div class="sb-group" data-g="planejamento">
@@ -360,6 +369,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span class="sb-label">Administração</span></a>
       {% endif %}
+      <a href="/onde-fica" class="sb-link {{ 'active' if cur=='/onde-fica' }}" title="Procure o que você quer fazer e veja em que tela fica">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        <span class="sb-label">Onde fica cada coisa</span></a>
       <a href="/ajuda" class="sb-link {{ 'active' if cur=='/ajuda' }}" title="Guia de uso do portal">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         <span class="sb-label">Como Usar</span></a>
@@ -394,7 +406,7 @@
       {% endif %}
       <form class="search-box" action="/buscar" method="get" role="search">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="search" name="q" placeholder="Buscar…" aria-label="Buscar no portal"
+        <input type="search" name="q" placeholder="Buscar telas, empresas…" aria-label="Buscar no portal"
                value="{{ request.args.get('q','') if request.path == '/buscar' }}"/>
       </form>
       <div class="nav-tools">
