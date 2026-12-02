@@ -194,7 +194,7 @@ def _reunioes_ciclo(q):
     if not q.get("comp"):
         return []
     try:
-        return tabela_reunioes(q["comp"], q)["linhas"]
+        return [x for x in tabela_reunioes(q["comp"], q)["linhas"] if x.get("avisar")]
     except Exception:
         return []
 
