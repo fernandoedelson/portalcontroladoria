@@ -59,7 +59,17 @@ def _whats(v):
 def register_admin_routes(app):
 
     def admin_required(f):
-        """Administrador OU controladoria (mesma regra da Gestao de Fechamento)."""
+        """Todo o time usa a Administração (menos Usuários, que tem decorador próprio)."""
+        @wraps(f)
+        @login_required
+        def wrap(*a, **k):
+            if not current_user.is_team:
+                abort(403)
+            return f(*a, **k)
+        return wrap
+
+    def usuarios_required(f):
+        """Criar e gerir usuários: só administrador/controladoria/liderança."""
         @wraps(f)
         @login_required
         def wrap(*a, **k):
@@ -79,7 +89,7 @@ def register_admin_routes(app):
         return wrap
 
     def _restrito():
-        return not current_user.is_controladoria
+        return False        # todo o time vê todas as abas; só Usuários é reservada
 
     def _ids_permitidos():
         """None = sem limite. Entidades são um recurso de todo o time (o profissional só
@@ -125,7 +135,8 @@ def register_admin_routes(app):
             responsibilities=RESPONSIBILITIES, segments=segments, seg_objs=seg_objs,
             panels=panels,
             default_password=DEFAULT_PASSWORD, restrito=_restrito(),
-            tab=("carteira" if _restrito() else request.args.get("tab", "time")),
+            pode_usuarios=current_user.is_controladoria,
+            tab=request.args.get("tab", "time"),
             mod_consolidacao=str(get_setting("mod_consolidacao", "0")) == "1",
             competencia_atual_id=(int(get_setting("competencia_atual_id"))
                                   if get_setting("competencia_atual_id") else None),
@@ -560,7 +571,7 @@ def register_admin_routes(app):
         return _fecha_lote(n, erros, "empresa", "org")
 
     @app.route("/admin/usuarios/salvar", methods=["POST"])
-    @admin_required
+    @usuarios_required
     def admin_usuarios_salvar():
         n, erros = 0, []
         linhas = _linhas_alteradas("u", User)
@@ -583,7 +594,7 @@ def register_admin_routes(app):
                       .filter(~User.id.in_([x.id for x in mudados] or [0]))}
         for e in sorted({x for x in mails if mails.count(x) > 1 or x in outros}):
             erros.append(f"O e-mail {e} ficou repetido em mais de um usuário.")
-        return _fecha_lote(n, erros, "usuário", "org")
+        return _fecha_lote(n, erros, "usuário", "usuarios")
 
     @app.route("/admin/paineis/salvar", methods=["POST"])
     @admin_required
@@ -809,21 +820,21 @@ def register_admin_routes(app):
     # ORGANIZACAO — USUARIOS
     # ==================================================================
     @app.route("/admin/user", methods=["POST"])
-    @admin_required
+    @usuarios_required
     def admin_user_create():
         email = (request.form.get("email") or "").strip().lower()
         name = (request.form.get("display_name") or "").strip()
         role = request.form.get("role") or "empresa"
         if not email or not name:
             flash("Nome e e-mail são obrigatórios.", "danger")
-            return _back("org")
+            return _back("usuarios")
         if User.query.filter_by(email=email).first():
             flash(f"Já existe usuário com o e-mail {email}.", "warning")
-            return _back("org")
+            return _back("usuarios")
         import espacos
         if espacos.email_em_uso(email, exceto_slug=espacos.atual()):
             flash(f"O e-mail {email} já está cadastrado em outro espaço do portal.", "warning")
-            return _back("org")
+            return _back("usuarios")
         pw = request.form.get("password") or DEFAULT_PASSWORD
         u = User(email=email, display_name=name, role=role,
                  company_id=_int(request.form.get("company_id")),
@@ -833,26 +844,26 @@ def register_admin_routes(app):
         db.session.commit()
         log_audit(current_user.id, "usuario_criado", "user", email)
         flash(f"Usuário {email} criado (senha inicial: {pw}).", "success")
-        return _back("org")
+        return _back("usuarios")
 
     @app.route("/admin/user/<int:uid>", methods=["POST"])
-    @admin_required
+    @usuarios_required
     def admin_user_update(uid):
         u = db.session.get(User, uid) or abort(404)
         email = (request.form.get("email") or u.email).strip().lower()
         dup = User.query.filter(User.email == email, User.id != uid).first()
         if dup:
             flash(f"O e-mail {email} já pertence a outro usuário.", "danger")
-            return _back("org")
+            return _back("usuarios")
         import espacos
         if email != (u.email or "").lower() and espacos.email_em_uso(email, exceto_slug=espacos.atual()):
             flash(f"O e-mail {email} já está cadastrado em outro espaço do portal.", "danger")
-            return _back("org")
+            return _back("usuarios")
         # nao permite remover o proprio acesso de admin (evita lockout)
         new_role = request.form.get("role") or u.role
         if u.id == current_user.id and new_role not in ("admin", "controladoria", "lideranca"):
             flash("Você não pode rebaixar o próprio perfil.", "danger")
-            return _back("org")
+            return _back("usuarios")
         u.email = email
         u.display_name = (request.form.get("display_name") or u.display_name).strip()
         u.role = new_role
@@ -860,15 +871,15 @@ def register_admin_routes(app):
         active = _bool(request.form.get("active"))
         if u.id == current_user.id and not active:
             flash("Você não pode inativar o próprio usuário.", "danger")
-            return _back("org")
+            return _back("usuarios")
         u.active = active
         db.session.commit()
         log_audit(current_user.id, "usuario_editado", "user", u.email)
         flash(f"Usuário {u.email} atualizado.", "success")
-        return _back("org")
+        return _back("usuarios")
 
     @app.route("/admin/user/<int:uid>/senha", methods=["POST"])
-    @admin_required
+    @usuarios_required
     def admin_user_reset_password(uid):
         u = db.session.get(User, uid) or abort(404)
         pw = request.form.get("password") or DEFAULT_PASSWORD
@@ -878,7 +889,7 @@ def register_admin_routes(app):
         log_audit(current_user.id, "senha_resetada", "user", u.email)
         flash(f"Senha de {u.email} redefinida para '{pw}' (troca no próximo acesso).",
               "success")
-        return _back("org")
+        return _back("usuarios")
 
     # ==================================================================
     # PAINEIS (cadastro: pessoal ou de equipe)

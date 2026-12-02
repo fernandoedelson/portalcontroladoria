@@ -42,7 +42,8 @@ CATALOGO = [
     ("Configurações", "Régua de avisos de cada pessoa e horário dos envios", "Configurações › Comunicação", "/comunicacao", "regua alerta horario"),
     ("Configurações", "Matriz de alertas do time", "Configurações › Comunicação (Matriz de alertas)", "/alertas", "alertas matriz"),
     ("Configurações", "Feriados e prazos", "Configurações › Feriados", "/feriados", "feriado calendario recalcular prazo"),
-    ("Configurações", "Usuários, perfis, senhas, competência e agendador", "Configurações › Administração", "/admin", "usuario perfil senha competencia agendador time organizacao"),
+    ("Configurações", "Criar usuários, mudar perfis e redefinir senhas", "Configurações › Administração › Usuários (só Controladoria)", "/admin?tab=usuarios", "usuario perfil senha acesso login"),
+    ("Configurações", "Competência, agendador, time e empresas", "Configurações › Administração", "/admin", "competencia agendador time organizacao"),
     ("Configurações", "Trocar a minha senha", "Menu do seu nome (canto superior direito) › Alterar senha", "/change-password", "senha trocar"),
 ]
 

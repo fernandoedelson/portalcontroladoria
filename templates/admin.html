@@ -6,7 +6,7 @@
 {% block content %}
 <div class="page-head">
   <div><h1>Administração</h1>
-    <div class="sub">{% if restrito %}Entidades: responsável, entregas, aviso de prazo e contatos.{% else %}Cadastro dos dados-mestre: time, carteira, empresas, usuários e template.{% endif %}</div></div>
+    <div class="sub">{% if restrito %}Entidades: responsável, entregas, aviso de prazo e contatos.{% else %}Cadastro dos dados-mestre: time, carteira, empresas, competências e agendador.{% endif %}</div></div>
 </div>
 
 <div id="abas-empresas">{{ abas("empresas", "cadastro") }}</div>
@@ -15,6 +15,7 @@
   <button class="adm-tab" data-tab="carteira">Entidades <span class="cnt">{{ assignments|length }}</span></button>
   {% if not restrito %}<button class="adm-tab" data-tab="org">Organização <span class="cnt">{{ companies|length }}</span></button>
   <button class="adm-tab" data-tab="sistema">Sistema</button>
+  {% if pode_usuarios %}<button class="adm-tab" data-tab="usuarios">Usuários <span class="cnt">{{ users|length }}</span></button>{% endif %}
   {% if ws_atual == 'principal' and current_user.is_admin %}<a class="adm-tab" href="/admin/espacos">Espaços de trabalho</a>{% endif %}{% endif %}
 </div>
 
@@ -43,7 +44,7 @@
           onsubmit="return confirm('Excluir {{ c.name }}? Se houver envios, será apenas inativada.');">{{ csrf() }}</form>
   {% endfor %}
   {% endif %}
-  {% if not restrito %}
+  {% if pode_usuarios %}
   {% for u in users %}
     <form id="usrpw-{{ u.id }}" method="post" action="/admin/user/{{ u.id }}/senha"
           onsubmit="return confirm('Redefinir a senha de {{ u.email }} para {{ default_password }}?');">
@@ -438,22 +439,10 @@
   </div>
 </section>
 
-{% if not restrito %}
-<!-- =================== ORGANIZAÇÃO =================== -->
-<section class="adm-pane" data-pane="org">
+{% if pode_usuarios %}
+<!-- =================== USUÁRIOS (só administrador/controladoria) =================== -->
+<section class="adm-pane" data-pane="usuarios">
   <div class="grid-2">
-    <div class="card">
-      <h2>Nova empresa</h2>
-      <form method="post" action="/admin/company">
-        {{ csrf() }}
-        <div class="form-row"><label class="field-label">Código</label>
-          <input class="input" name="code" required placeholder="ELDORADO"/></div>
-        <div class="form-row"><label class="field-label">Nome</label>
-          <input class="input" name="name" required placeholder="Eldorado Brasil Celulose"/></div>
-        <div class="form-row"><label class="chk"><input type="checkbox" name="add_to_carteira" value="1" checked/> Já incluir na carteira do time</label></div>
-        <button class="btn btn-primary" type="submit">Cadastrar empresa</button>
-      </form>
-    </div>
     <div class="card">
       <h2>Novo usuário</h2>
       <form method="post" action="/admin/user">
@@ -479,30 +468,6 @@
         <button class="btn btn-primary" type="submit">Cadastrar usuário</button>
       </form>
     </div>
-  </div>
-
-  <div class="card">
-    <h2>Empresas ({{ companies|length }})</h2>
-    <form method="post" action="/admin/empresas/salvar" id="form-empresas" class="form-lote">
-      {{ csrf() }}
-      <div class="barra-salvar" id="barra-empresas"><span data-cont>Nenhuma alteração pendente</span>
-        <button class="btn btn-primary btn-toque" type="submit">{{ icone('check') }} Salvar alterações</button></div>
-    <div class="tbl-wrap"><table class="tbl tbl-cartao">
-      <thead><tr><th scope="col">Código</th><th scope="col">Nome</th><th scope="col">Ativa</th><th scope="col"></th></tr></thead>
-      <tbody>
-      {% for c in companies %}
-      {% set P = 'e' ~ c.id ~ '_' %}
-      <tr data-id="{{ c.id }}">
-        <td><input type="hidden" name="{{ P }}mudou" value="0" data-mudou/><input class="input" name="{{ P }}code" value="{{ c.code }}" style="width:220px;max-width:100%;"/></td>
-        <td><input class="input" name="{{ P }}name" value="{{ c.name }}" style="min-width:260px;width:100%;"/></td>
-        <td class="text-center"><input type="checkbox" name="{{ P }}active" value="1" {{ 'checked' if c.active }}/></td>
-        <td class="text-right"><div class="flex gap-1" style="justify-content:flex-end;">
-                    <button class="btn btn-outline btn-sm btn-danger" type="submit" form="empdel-{{ c.id }}" title="Excluir">{{ icone("x") }}</button>
-        </div></td>
-      </tr>
-      {% endfor %}
-      </tbody></table></div>
-    </form>
   </div>
 
   <div class="card">
@@ -537,6 +502,51 @@
       </tbody></table></div>
     </form>
     <p class="help-txt mt-1">Redefinir a senha aplica “{{ default_password }}” e força a troca no próximo acesso.</p>
+  </div>
+
+</section>
+{% endif %}
+
+{% if not restrito %}
+<!-- =================== ORGANIZAÇÃO =================== -->
+<section class="adm-pane" data-pane="org">
+  <div class="grid-2">
+    <div class="card">
+      <h2>Nova empresa</h2>
+      <form method="post" action="/admin/company">
+        {{ csrf() }}
+        <div class="form-row"><label class="field-label">Código</label>
+          <input class="input" name="code" required placeholder="ELDORADO"/></div>
+        <div class="form-row"><label class="field-label">Nome</label>
+          <input class="input" name="name" required placeholder="Eldorado Brasil Celulose"/></div>
+        <div class="form-row"><label class="chk"><input type="checkbox" name="add_to_carteira" value="1" checked/> Já incluir na carteira do time</label></div>
+        <button class="btn btn-primary" type="submit">Cadastrar empresa</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Empresas ({{ companies|length }})</h2>
+    <form method="post" action="/admin/empresas/salvar" id="form-empresas" class="form-lote">
+      {{ csrf() }}
+      <div class="barra-salvar" id="barra-empresas"><span data-cont>Nenhuma alteração pendente</span>
+        <button class="btn btn-primary btn-toque" type="submit">{{ icone('check') }} Salvar alterações</button></div>
+    <div class="tbl-wrap"><table class="tbl tbl-cartao">
+      <thead><tr><th scope="col">Código</th><th scope="col">Nome</th><th scope="col">Ativa</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for c in companies %}
+      {% set P = 'e' ~ c.id ~ '_' %}
+      <tr data-id="{{ c.id }}">
+        <td><input type="hidden" name="{{ P }}mudou" value="0" data-mudou/><input class="input" name="{{ P }}code" value="{{ c.code }}" style="width:220px;max-width:100%;"/></td>
+        <td><input class="input" name="{{ P }}name" value="{{ c.name }}" style="min-width:260px;width:100%;"/></td>
+        <td class="text-center"><input type="checkbox" name="{{ P }}active" value="1" {{ 'checked' if c.active }}/></td>
+        <td class="text-right"><div class="flex gap-1" style="justify-content:flex-end;">
+                    <button class="btn btn-outline btn-sm btn-danger" type="submit" form="empdel-{{ c.id }}" title="Excluir">{{ icone("x") }}</button>
+        </div></td>
+      </tr>
+      {% endfor %}
+      </tbody></table></div>
+    </form>
   </div>
 
   <div class="card">
