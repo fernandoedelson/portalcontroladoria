@@ -8,6 +8,8 @@
       avisando a data e, de novo, <strong>no dia do prazo</strong> de cada empresa.</div></div>
   {% if current_user.is_team %}<a href="/alertas" class="btn btn-outline">{{ icone('bell') }} Alertas do time</a>{% endif %}
 </div>
+<p class="rel-links">Relacionado: <a href="/agenda-reunioes">Agenda de reuniões (convites e links)</a> · <a href="/report-fechamento#reunioes">Reuniões de resultados</a> · <a href="/admin?tab=carteira">Entidades (responsáveis das empresas)</a> · <a href="/comunicacao#listas">Listas de e-mail</a></p>
+
 
 <div class="kpi-grid">
   <div class="kpi {{ 'ok' if ligado else 'warn' }}"><div class="kpi-label">Envio automático</div>

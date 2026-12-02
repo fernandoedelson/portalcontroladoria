@@ -247,114 +247,125 @@
       {% endif %}
 
       {% if current_user.is_team %}
-      <div class="sb-group" data-g="area">
+      <div class="sb-group" data-g="hoje">
         <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="true">
-          <span class="sb-label">Gestão da Área</span>
+          <span class="sb-label">Hoje</span>
           <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="sb-group-items">
-      <a href="/time" class="sb-link {{ 'active' if cur=='/time' }}">
+      <a href="/time" class="sb-link {{ 'active' if cur=='/time' }}" title="O que vence hoje e o que está atrasado">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
         <span class="sb-label">Painel do Dia</span></a>
-      <a href="/atividades" class="sb-link {{ 'active' if cur=='/atividades' }}">
+      <a href="/atividades" class="sb-link {{ 'active' if cur.startswith('/atividade') }}" title="Atividades do fechamento e dos projetos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></svg>
         <span class="sb-label">Atividades</span></a>
-      <a href="/definicoes" class="sb-link {{ 'active' if cur=='/definicoes' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6M9 11h4"/></svg>
-        <span class="sb-label">Definições Gerais</span></a>
-      {% if consolidacao_ativa %}
-      <a href="/agenda" class="sb-link {{ 'active' if cur=='/agenda' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5.5M16 2v4M8 2v4M3 10h18M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 16.5V18l1 1"/></svg>
-        <span class="sb-label">Agenda de Fechamento</span></a>
-      {% endif %}
-      <a href="/indicadores" class="sb-link {{ 'active' if cur=='/indicadores' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-        <span class="sb-label">Indicadores &amp; Metas</span></a>
-      <a href="/projetos" class="sb-link {{ 'active' if cur=='/projetos' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v6M12 10v3M16 10v8"/></svg>
-        <span class="sb-label">Projetos</span></a>
-      {% if current_user.is_team %}
-      <a href="/capacidade" class="sb-link {{ 'active' if cur=='/capacidade' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/><path d="M13 13h4M13 17h4"/></svg>
-        <span class="sb-label">Capacidade</span></a>
-      {% endif %}
-      <a href="/ausencias" class="sb-link {{ 'active' if cur=='/ausencias' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="m9 16 2 2 4-4"/></svg>
-        <span class="sb-label">Férias e Ausências</span></a>
-      <a href="/carteira" class="sb-link {{ 'active' if cur=='/carteira' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <span class="sb-label">Carteira do Time</span></a>
-            {% if current_user.is_team %}
-      <a href="/agenda-reunioes" class="sb-link {{ 'active' if cur=='/agenda-reunioes' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
-        <span class="sb-label">Agenda de Reuniões</span></a>
-      {% endif %}
-      <a href="/report-fechamento" class="sb-link {{ 'active' if cur=='/report-fechamento' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m8 12 3 3 5-6"/></svg>
-        <span class="sb-label">Report do Fechamento</span></a>
-      {% if current_user.is_team and not current_user.is_controladoria %}
-      <a href="/admin?tab=carteira" class="sb-link {{ 'active' if cur=='/admin' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <span class="sb-label">Entidades</span></a>
-      {% endif %}
-        </div>
-      </div>
-      {% endif %}
-
-      <div class="sb-group" data-g="pessoal">
-        <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="true">
-          <span class="sb-label">Pessoal</span>
-          <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-        <div class="sb-group-items">
-      {% if current_user.is_team %}
-      <a href="/tarefas" class="sb-link {{ 'active' if cur=='/tarefas' }}">
+      <a href="/tarefas" class="sb-link {{ 'active' if cur=='/tarefas' }}" title="Suas pendências pessoais, com aviso de vencimento">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 12H3M16 6H3M16 18H3M18 9l3 3-3 3"/></svg>
         <span class="sb-label">Minhas Tarefas</span></a>
-      {% endif %}
-      <a href="/notas" class="sb-link {{ 'active' if cur=='/notas' }}">
+      <a href="/notas" class="sb-link {{ 'active' if cur=='/notas' }}" title="Bloco de notas privado, à mão ou digitado">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/></svg>
         <span class="sb-label">Minhas Notas</span></a>
         </div>
       </div>
-
-      <div class="sb-group fechado" data-g="sistema">
-        <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="false">
-          <span class="sb-label">Sistema</span>
+      <div class="sb-group" data-g="fechamento">
+        <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="true">
+          <span class="sb-label">Fechamento do mês</span>
           <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="sb-group-items">
-      {% if current_user.is_team %}
-      <a href="/cronograma" class="sb-link {{ 'active' if cur=='/cronograma' }}">
+      <a href="/report-fechamento" class="sb-link {{ 'active' if cur=='/report-fechamento' }}" title="Quem já enviou os documentos e as reuniões de resultados">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m8 12 3 3 5-6"/></svg>
+        <span class="sb-label">Report do Fechamento</span></a>
+      <a href="/cronograma" class="sb-link {{ 'active' if cur=='/cronograma' }}" title="Atividades do fechamento por dia útil">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9 16 2 2 4-4"/></svg>
         <span class="sb-label">Cronograma</span></a>
-      {% endif %}
-      {% if current_user.is_team %}
-      <a href="/resumo" class="sb-link {{ 'active' if cur=='/resumo' }}">
+      <a href="/resumo" class="sb-link {{ 'active' if cur.startswith('/resumo') }}" title="Situação do fechamento para enviar à liderança">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-        <span class="sb-label">Resumo</span></a>
+        <span class="sb-label">Resumo semanal</span></a>
+      {% if consolidacao_ativa %}
+      <a href="/agenda" class="sb-link {{ 'active' if cur=='/agenda' }}" title="Agenda de fechamento da Consolidação">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5.5M16 2v4M8 2v4M3 10h18M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 16.5V18l1 1"/></svg>
+        <span class="sb-label">Agenda de Fechamento</span></a>
       {% endif %}
+        </div>
+      </div>
+      <div class="sb-group" data-g="reunioes">
+        <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="true">
+          <span class="sb-label">Reuniões</span>
+          <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="sb-group-items">
+      <a href="/report-fechamento#reunioes" class="sb-link {{ 'active' if false }}" title="Marcar, remarcar, liberar o 2º dia e reenviar convites">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+        <span class="sb-label">Reuniões de resultados</span></a>
+      <a href="/agenda-reunioes" class="sb-link {{ 'active' if cur=='/agenda-reunioes' }}" title="Horários de atendimento, links por empresa e convites">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+        <span class="sb-label">Agenda de Reuniões</span></a>
+        </div>
+      </div>
+      <div class="sb-group" data-g="empresas">
+        <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="true">
+          <span class="sb-label">Empresas</span>
+          <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="sb-group-items">
+      <a href="/admin?tab=carteira" class="sb-link {{ 'active' if cur=='/admin' and (request.args.get('tab')=='carteira' or not current_user.is_controladoria) }}" title="Cadastro das empresas: responsável, entregas e contatos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <span class="sb-label">Entidades</span></a>
+      <a href="/carteira" class="sb-link {{ 'active' if cur=='/carteira' }}" title="Quem cuida de cada empresa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <span class="sb-label">Carteira do Time</span></a>
+      <a href="/avisos-empresas" class="sb-link {{ 'active' if cur=='/avisos-empresas' }}" title="Aviso de prazo e e-mail com anexo para as empresas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        <span class="sb-label">Avisos às Empresas</span></a>
+        </div>
+      </div>
+      <div class="sb-group" data-g="planejamento">
+        <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="true">
+          <span class="sb-label">Time e planejamento</span>
+          <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="sb-group-items">
+      <a href="/projetos" class="sb-link {{ 'active' if cur.startswith('/projeto') }}" title="Projetos, marcos e responsáveis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v6M12 10v3M16 10v8"/></svg>
+        <span class="sb-label">Projetos</span></a>
+      <a href="/indicadores" class="sb-link {{ 'active' if cur.startswith('/indicador') }}" title="Metas e medição dos indicadores">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        <span class="sb-label">Indicadores & Metas</span></a>
+      <a href="/capacidade" class="sb-link {{ 'active' if cur=='/capacidade' }}" title="Carga de trabalho de cada pessoa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/><path d="M13 13h4M13 17h4"/></svg>
+        <span class="sb-label">Capacidade</span></a>
+      <a href="/ausencias" class="sb-link {{ 'active' if cur=='/ausencias' }}" title="Pedidos e calendário de férias e ausências">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="m9 16 2 2 4-4"/></svg>
+        <span class="sb-label">Férias e Ausências</span></a>
+      <a href="/definicoes" class="sb-link {{ 'active' if cur=='/definicoes' }}" title="O que foi definido em reuniões">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6M9 11h4"/></svg>
+        <span class="sb-label">Definições Gerais</span></a>
+        </div>
+      </div>
+      <div class="sb-group fechado" data-g="config">
+        <button type="button" class="sb-group-head" onclick="toggleGrupo(this)" aria-expanded="false">
+          <span class="sb-label">Configurações</span>
+          <svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="sb-group-items">
+      <a href="/comunicacao" class="sb-link {{ 'active' if cur in ('/comunicacao', '/alertas') }}" title="Listas de e-mail, régua de avisos e envios automáticos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="sb-label">Comunicação</span></a>
+      <a href="/feriados" class="sb-link {{ 'active' if cur=='/feriados' }}" title="Calendário de feriados e prazos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9.5 15 5 0"/></svg>
+        <span class="sb-label">Feriados</span></a>
       {% if current_user.is_controladoria %}
-      <a href="/admin" class="sb-link {{ 'active' if cur in ('/admin', '/alertas', '/avisos-empresas') }}">
+      <a href="/admin" class="sb-link {{ 'active' if cur=='/admin' and request.args.get('tab')!='carteira' }}" title="Usuários, competências, time e agendador">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span class="sb-label">Administração</span></a>
       {% endif %}
-      {% if current_user.is_team %}
-      <a href="/feriados" class="sb-link {{ 'active' if cur=='/feriados' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9.5 15 5 0"/></svg>
-        <span class="sb-label">Feriados</span></a>
-      {% endif %}
-      <a href="/comunicacao" class="sb-link {{ 'active' if cur=='/comunicacao' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-        <span class="sb-label">Comunicação</span></a>
-      <a href="/avisos-empresas" class="sb-link {{ 'active' if cur=='/avisos-empresas' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-        <span class="sb-label">Avisos às Empresas</span></a>
-      <a href="/ajuda" class="sb-link {{ 'active' if cur=='/ajuda' }}">
+      <a href="/ajuda" class="sb-link {{ 'active' if cur=='/ajuda' }}" title="Guia de uso do portal">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         <span class="sb-label">Como Usar</span></a>
         </div>
       </div>
+      {% endif %}
     </nav>
     <div class="sb-foot">
       <span class="sb-version sb-label">J&amp;F S.A. · v{{ app_version }}</span>
