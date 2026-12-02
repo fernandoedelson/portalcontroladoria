@@ -189,6 +189,38 @@ def assunto(q):
             + (f", {t['atrasadas']} em atraso" if t["atrasadas"] else ""))
 
 
+def _reunioes_ciclo(q):
+    """Reuniões de resultados do ciclo (marcadas e a marcar); [] se algo falhar, para não derrubar o e-mail."""
+    if not q.get("comp"):
+        return []
+    try:
+        return tabela_reunioes(q["comp"], q)["linhas"]
+    except Exception:
+        return []
+
+
+def _reunioes_html(q, td, th):
+    linhas = _reunioes_ciclo(q)
+    if not linhas:
+        return ""
+    ag = sum(1 for x in linhas if x["reuniao"])
+    trs = ""
+    for x in linhas:
+        r = x["reuniao"]
+        if r:
+            quando = f'{r.inicio.strftime("%d/%m")} às {r.inicio.strftime("%H:%M")}'
+            est, cor = "Agendada", "#C6EFCE"
+        else:
+            quando = f'a agendar{" · dia " + x["dia"].strftime("%d/%m") if x.get("dia") else ""}'
+            est, cor = "A agendar", "#FFEB9C"
+        trs += (f'<tr><td style="{td}">{escape(x["empresa"].name)}</td>'
+                f'<td style="{td}background:{cor};text-align:center;">{est}</td>'
+                f'<td style="{td}text-align:center;">{quando}</td></tr>')
+    return (f'<p style="margin:18px 0 4px;font-size:14px;"><b>Reuniões de resultados</b> · {ag} de {len(linhas)} agendadas</p>'
+            f'<table style="border-collapse:collapse;width:100%;"><tr><th style="{th}text-align:left;">Empresa</th>'
+            f'<th style="{th}">Situação</th><th style="{th}">Reunião</th></tr>{trs}</table>')
+
+
 def html(q, link):
     t = q["totais"]
     comp = escape(q["comp"].label) if q["comp"] else ""
@@ -220,6 +252,7 @@ def html(q, link):
             for p in q["postergacoes"])
         rodape = (f'<p style="margin:14px 0 4px;font-size:12px;"><b>Observações · entregas postergadas</b></p>'
                   f'<ul style="margin:0;padding-left:16px;font-size:12px;list-style:none;">{li}</ul>')
+    rodape += _reunioes_html(q, td, th)
     resumo = ("Todos os documentos foram entregues." if q["completo"] else
               f'{t["entregues"]} de {t["docs"]} documentos entregues · {q["empresas_completas"]} de {q["n_empresas"]} empresas completas'
               + (f' · {t["atrasadas"]} em atraso' if t["atrasadas"] else "")
@@ -245,6 +278,13 @@ def texto(q):
     for p in q["pendencias"]:
         out.append(f"  • {p['empresa']} — {p['doc']}: {p['rotulo']}"
                    + (f" (prazo {p['prazo'].strftime('%d/%m')})" if p.get("prazo") else ""))
+    rs = _reunioes_ciclo(q)
+    if rs:
+        out.append(f"Reuniões de resultados: {sum(1 for x in rs if x['reuniao'])} de {len(rs)} agendadas")
+        for x in rs:
+            r = x["reuniao"]
+            out.append(f"  • {x['empresa'].name} — "
+                       + (r.inicio.strftime("%d/%m às %H:%M") if r else "a agendar"))
     return "\n".join(out)
 
 
