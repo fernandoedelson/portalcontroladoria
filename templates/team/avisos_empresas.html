@@ -168,8 +168,9 @@
       <input class="input" id="an-assunto" name="assunto" maxlength="240" style="width:100%;" value="{{ anexo_padrao[0] }}" required/></div>
     <div class="form-row"><label class="field-label" for="an-corpo">Texto</label>
       <textarea class="input" id="an-corpo" name="corpo" rows="9" required style="width:100%;">{{ anexo_padrao[1] }}</textarea></div>
-    <div class="form-row"><label class="field-label" for="an-arquivo">Anexo (até 20 MB)</label>
-      <input class="input" id="an-arquivo" type="file" name="arquivo" required accept="{{ anexo_ext|join(',') }}"/></div>
+    <div class="form-row"><label class="field-label" for="an-arquivo">Anexos (até 10 arquivos, 20 MB no total)</label>
+      <input class="input" id="an-arquivo" type="file" name="arquivo" multiple required accept="{{ anexo_ext|join(',') }}"/>
+      <div class="help-txt" id="an-lista">Para mandar mais de um, selecione vários de uma vez (Ctrl ou Shift).</div></div>
     <label class="chk"><input type="checkbox" name="guardar" value="1"/> Guardar este assunto e texto como o padrão dos próximos envios</label>
     <div><button class="btn btn-primary" type="submit">{{ icone('mail') }} Enviar com anexo</button></div>
   </form>
@@ -179,14 +180,16 @@
   var sel=document.getElementById('an-empresa'), dest=document.getElementById('an-dest'), f=document.getElementById('form-anexo');
   if(!sel) return;
   function quem(){ var o=sel.options[sel.selectedIndex]; return (o && o.getAttribute('data-emails')) || ''; }
+  var inp=document.getElementById('an-arquivo'), lst=document.getElementById('an-lista');
+  inp.addEventListener('change', function(){ var t=[]; for(var k=0;k<inp.files.length;k++) t.push(inp.files[k].name+' ('+Math.round(inp.files[k].size/1024)+' KB)'); lst.textContent = t.length? t.join(' · ') : 'Para mandar mais de um, selecione vários de uma vez (Ctrl ou Shift).'; });
   sel.addEventListener('change', function(){
     dest.textContent = quem() ? 'Para: '+quem()+'  ·  cópia: {{ anexo_cc }}' : 'Escolha a empresa para ver quem recebe.';
   });
   f.addEventListener('submit', function(e){
-    var arq=document.getElementById('an-arquivo').files[0];
+    var fs=document.getElementById('an-arquivo').files, nomes=[]; for(var k=0;k<fs.length;k++) nomes.push(fs[k].name);
     var tds=sel.value==='todas', n=0;
     if(tds){ for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value && sel.options[i].value!=='todas' && !sel.options[i].disabled) n++; } }
-    if(!confirm('Enviar “'+(arq?arq.name:'')+'” para '+(tds? n+' empresas (um e-mail para cada, com os responsáveis de cada uma)' : sel.options[sel.selectedIndex].text)+'?\n\nPara: '+quem()+'\nCópia: {{ anexo_cc }}')) e.preventDefault();
+    if(!confirm('Enviar '+(nomes.length>1? nomes.length+' anexos ('+nomes.join(', ')+')' : '“'+nomes.join('')+'”')+' para '+(tds? n+' empresas (um e-mail para cada, com os responsáveis de cada uma)' : sel.options[sel.selectedIndex].text)+'?\n\nPara: '+quem()+'\nCópia: {{ anexo_cc }}')) e.preventDefault();
   });
 })();
 </script>

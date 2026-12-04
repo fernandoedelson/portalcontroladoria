@@ -211,7 +211,8 @@ Qualquer dúvida, é só responder este e-mail.
 Controladoria J&F"""
 EXT_ANEXO = {".pdf", ".xlsx", ".xlsm", ".xls", ".csv", ".docx", ".doc", ".pptx", ".ppt",
              ".png", ".jpg", ".jpeg", ".zip", ".txt"}
-MAX_ANEXO = 20 * 1024 * 1024
+MAX_ANEXO = 20 * 1024 * 1024        # soma de todos os anexos de um e-mail
+MAX_ARQUIVOS = 10
 
 
 def anexo_padrao():
@@ -229,8 +230,8 @@ def _marcadores(txt, empresa):
         return txt                      # marcador digitado errado não derruba o envio
 
 
-def envia_com_anexo(empresa, assunto, corpo, nome_arquivo, dados, quem=None):
-    """E-mail avulso a uma empresa, com um anexo, sempre com cópia para a Controladoria.
+def envia_com_anexo(empresa, assunto, corpo, arquivos, quem=None):
+    """E-mail avulso a uma empresa, com um ou mais anexos [(nome, bytes)], sempre com cópia para a Controladoria.
     Vai para todos os contatos ativos da empresa. Retorna (ok, detalhe)."""
     import mimetypes
     from html import escape
@@ -242,15 +243,16 @@ def envia_com_anexo(empresa, assunto, corpo, nome_arquivo, dados, quem=None):
     corpo = _marcadores(corpo, empresa)
     html = ('<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1b2a3a;line-height:1.5;">'
             + escape(corpo).replace("\n", "<br>\n") + "</div>")
-    mime = mimetypes.guess_type(nome_arquivo)[0] or "application/octet-stream"
+    anexos = [(n, d, mimetypes.guess_type(n)[0] or "application/octet-stream") for n, d in arquivos]
+    nomes = ", ".join(n for n, _ in arquivos)
     ok, err = alerts.send_email(", ".join(emails), assunto, corpo, lista=True, html=html,
-                                anexos=[(nome_arquivo, dados, mime)], cc=COPIA_CONTROLADORIA)
+                                anexos=anexos, cc=COPIA_CONTROLADORIA)
     comp = current_competency()
     db.session.add(CompanyNoticeLog(
         company_id=empresa.id, competency_id=(comp.id if comp else None), kind="anexo",
         to_addr=(", ".join(emails) + " | cc " + COPIA_CONTROLADORIA)[:400], subject=assunto[:240],
         status=("enviado" if ok else ("simulado" if err == "email_desligado" else "falhou")),
-        detail=((err or "") + f" anexo={nome_arquivo}")[:300], sent_at=datetime.utcnow(), sent_by=quem))
+        detail=((err or "") + f" anexo={nomes}")[:300], sent_at=datetime.utcnow(), sent_by=quem))
     db.session.commit()
     return ok, (err or "")
 

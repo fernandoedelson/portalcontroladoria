@@ -2282,27 +2282,35 @@ def register_team_routes(app):
         c = None if todas else db.session.get(Company, _int(request.form.get("company_id")) or 0)
         assunto = (request.form.get("assunto") or "").strip()[:240]
         corpo = (request.form.get("corpo") or "").strip()
-        arq = request.files.get("arquivo")
         if not c and not todas:
             flash("Escolha a empresa.", "warning")
             return volta
         if not assunto or not corpo:
             flash("Preencha o assunto e o texto.", "warning")
             return volta
-        if not arq or not arq.filename:
+        envios = [f for f in request.files.getlist("arquivo") if f and f.filename]
+        if not envios:
             flash("Escolha o arquivo para anexar.", "warning")
             return volta
-        nome = os.path.basename(arq.filename.replace("\\", "/"))
-        if os.path.splitext(nome)[1].lower() not in av.EXT_ANEXO:
-            flash("Tipo de arquivo não permitido. Use PDF, Excel, Word, PowerPoint, imagem, CSV, TXT ou ZIP.", "warning")
+        if len(envios) > av.MAX_ARQUIVOS:
+            flash(f"No máximo {av.MAX_ARQUIVOS} anexos por e-mail.", "warning")
             return volta
-        dados = arq.read(av.MAX_ANEXO + 1)
-        if not dados:
-            flash("O arquivo está vazio.", "warning")
-            return volta
-        if len(dados) > av.MAX_ANEXO:
-            flash("Arquivo maior que 20 MB. Reduza ou compacte antes de enviar.", "warning")
-            return volta
+        arquivos, total = [], 0
+        for f in envios:
+            nome_f = os.path.basename(f.filename.replace("\\", "/"))
+            if os.path.splitext(nome_f)[1].lower() not in av.EXT_ANEXO:
+                flash(f"“{nome_f}”: tipo de arquivo não permitido. Use PDF, Excel, Word, PowerPoint, imagem, CSV, TXT ou ZIP.", "warning")
+                return volta
+            dados_f = f.read(av.MAX_ANEXO + 1)
+            if not dados_f:
+                flash(f"“{nome_f}” está vazio.", "warning")
+                return volta
+            total += len(dados_f)
+            if total > av.MAX_ANEXO:
+                flash("Os anexos somam mais de 20 MB. Reduza, compacte ou envie em outro e-mail.", "warning")
+                return volta
+            arquivos.append((nome_f, dados_f))
+        nome = ", ".join(n for n, _ in arquivos)
         if request.form.get("guardar"):
             set_setting("anexo_emp_assunto", assunto)
             set_setting("anexo_emp_corpo", corpo)
@@ -2314,7 +2322,7 @@ def register_team_routes(app):
                 return volta
             enviados, falhas, simulados = 0, [], 0
             for emp in alvo:
-                ok, det = av.envia_com_anexo(emp, assunto, corpo, nome, dados, quem=current_user.id)
+                ok, det = av.envia_com_anexo(emp, assunto, corpo, arquivos, quem=current_user.id)
                 if ok:
                     enviados += 1
                 elif det == "email_desligado":
@@ -2325,14 +2333,14 @@ def register_team_routes(app):
             if simulados:
                 flash("O canal de e-mail está desligado neste ambiente: nada foi enviado (ficou registrado como simulado).", "info")
             if enviados:
-                flash(f"E-mail com “{nome}” enviado a {enviados} de {len(alvo)} empresas, com cópia para {av.COPIA_CONTROLADORIA}.", "success")
+                flash(f"E-mail com {len(arquivos)} anexo(s) ({nome}) enviado a {enviados} de {len(alvo)} empresas, com cópia para {av.COPIA_CONTROLADORIA}.", "success")
             if falhas:
                 flash("Não enviou para: " + "; ".join(falhas[:10]) + ".", "warning")
             return volta
-        ok, det = av.envia_com_anexo(c, assunto, corpo, nome, dados, quem=current_user.id)
+        ok, det = av.envia_com_anexo(c, assunto, corpo, arquivos, quem=current_user.id)
         log_audit(current_user.id, "email_com_anexo", "company", f"{c.id} {c.name}: {nome}")
         if ok:
-            flash(f"E-mail com “{nome}” enviado a {c.name}, com cópia para {av.COPIA_CONTROLADORIA}.", "success")
+            flash(f"E-mail com {len(arquivos)} anexo(s) ({nome}) enviado a {c.name}, com cópia para {av.COPIA_CONTROLADORIA}.", "success")
         elif det == "email_desligado":
             flash("O canal de e-mail está desligado neste ambiente: nada foi enviado (ficou registrado como simulado).", "info")
         else:
