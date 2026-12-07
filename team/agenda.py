@@ -263,7 +263,7 @@ def emails_da_lista(txt):
 
 
 def participantes_fixos(copia_lider=False):
-    """Sempre: os e-mails fixos (até 3). Com “copiar líder”: também a lista de líderes."""
+    """Sempre: os e-mails fixos (sem limite). Com “copiar líder”: também a lista de líderes."""
     lista = emails_da_lista(cfg("ag_organizador"))
     if copia_lider:
         lista += [x.email for x in ListaEmail.query.filter_by(tipo="agenda", active=True).all()]
