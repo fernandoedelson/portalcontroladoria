@@ -362,7 +362,7 @@ def register_team_routes(app):
         elif f_status and f_status != "todos":
             acts = [a for a in acts if a.effective_status(ref) == f_status]
         f_q = (request.args.get("q") or "").strip()
-        if f_q:                              # busca por título (sem acento, sem caixa)
+        if f_q:                              # busca por título ou empresa (sem acento, sem caixa)
             import unicodedata
 
             def _norm(t):
@@ -370,7 +370,7 @@ def register_team_routes(app):
                                if unicodedata.category(c) != "Mn")
             termos = _norm(f_q).split()
             acts = [a for a in acts
-                    if all(t in _norm(a.title) for t in termos)]
+                    if all(t in _norm(a.title + " " + (a.company.name if a.company else "")) for t in termos)]
         # colunas do kanban por status efetivo
         columns = {"pendente": [], "em_andamento": [], "bloqueada": [], "concluida": []}
         for a in acts:                       # o cartão muda de coluna = muda o status
