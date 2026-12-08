@@ -410,6 +410,7 @@
   var traco=null, tracoTipo=null, tracoOrigem=null, modo=null, pilha=[], rolagem=null, quadro=null;
   // zoom: z=1 -> folha na largura da tela. Travado, a pinca so arrasta.
   var z=1, ZMIN=0.5, ZMAX=3, travaZoom=false, PIXMAX=16e6;
+  var vx=0, vy=0, vw=0, vh=0, folhaL=0, folhaA=0;   // o canvas cobre só a parte visível da folha
   var toques=new Map(), pinca=null, pincaAcabou=false, previa=null, tRoda=null;
   try{ soCaneta=localStorage.getItem('nota-so-caneta')!=='0'; }catch(e){}   // só desliga se a pessoa desligou
   try{ z=Math.min(ZMAX,Math.max(ZMIN,parseFloat(localStorage.getItem('nota-zoom'))||1));
@@ -448,7 +449,8 @@
   // desenha os traços dentro da página p: recorta a página e desloca a coluna contínua
   function naPagina(c,p,lista){
     var o=origem(p), y0=p*PH, y1=y0+PH;
-    c.save(); c.setTransform(dpr,0,0,dpr,0,0);
+    if(o[0]*escala>vx+vw || (o[0]+W)*escala<vx || o[1]*escala>vy+vh || (o[1]+PH)*escala<vy) return;  // página fora da janela
+    c.save(); c.setTransform(dpr,0,0,dpr,-vx*dpr,-vy*dpr);
     c.beginPath(); c.rect(o[0]*escala,o[1]*escala,W*escala,PH*escala); c.clip();
     c.translate(o[0]*escala,(o[1]-y0)*escala);
     for(var i=0;i<lista.length;i++){ var f=faixaDe(lista[i]); if(f[1]>=y0 && f[0]<=y1) desenha(c,lista[i],escala); }
@@ -485,8 +487,7 @@
     var bw=caderno.clientWidth; if(!bw) return;
     escala=Math.round(bw*z)/W;                  // zoom 100% = uma página na largura da tela
     var l=Math.round(largTotal()*escala), a=Math.round(altTotal()*escala);
-    // teto de memória e de tamanho do canvas: muitas páginas ou zoom alto reduzem a densidade
-    dpr=Math.min(window.devicePixelRatio||1, Math.sqrt(PIXMAX/(l*a)), 16000/Math.max(l,a));
+    folhaL=l; folhaA=a;
     folha.style.width=l+'px';
     folha.style.height=a+'px';
     var zv=document.getElementById('ink-zoom-val'); if(zv) zv.textContent=Math.round(z*100)+'%';
@@ -494,9 +495,24 @@
     folha.style.setProperty('--margem',(MARGEM*escala)+'px');
     caderno.classList.toggle('dir-h', doc.dir==='h');
     montaPaginas();
-    cv.style.width=l+'px'; cv.style.height=a+'px';
-    cv.width=base.width=Math.round(l*dpr); cv.height=base.height=Math.round(a*dpr);
-    redesenhaBase(); compoe(); pronto=true; indicaPagina();
+    posiciona(true); pronto=true; indicaPagina();
+  }
+  // Antes o canvas tinha o tamanho de todas as páginas e, com zoom alto, a densidade caía
+  // (letra serrilhada). Agora cobre a área visível mais uma folga e anda junto com a rolagem.
+  function posiciona(forca){
+    if(!folhaL) return;
+    var cw=caderno.clientWidth, ch=caderno.clientHeight; if(!cw||!ch) return;
+    var sx=caderno.scrollLeft-folha.offsetLeft, sy=caderno.scrollTop-folha.offsetTop;
+    if(!forca && Math.max(0,sx)>=vx && Math.min(folhaL,sx+cw)<=vx+vw &&
+       Math.max(0,sy)>=vy && Math.min(folhaA,sy+ch)<=vy+vh) return;
+    vw=Math.min(folhaL,Math.ceil(cw*1.5)); vh=Math.min(folhaA,Math.ceil(ch*1.5));
+    vx=Math.max(0,Math.min(folhaL-vw,Math.floor(sx-cw*0.25)));
+    vy=Math.max(0,Math.min(folhaA-vh,Math.floor(sy-ch*0.25)));
+    dpr=Math.min(window.devicePixelRatio||1, Math.sqrt(PIXMAX/(vw*vh)));
+    cv.style.left=vx+'px'; cv.style.top=vy+'px';
+    cv.style.width=vw+'px'; cv.style.height=vh+'px';
+    cv.width=base.width=Math.round(vw*dpr); cv.height=base.height=Math.round(vh*dpr);
+    redesenhaBase(); compoe();
   }
   function paginaNaTela(){                     // página no centro da área visível
     var cx=(caderno.scrollLeft-folha.offsetLeft+caderno.clientWidth/2)/escala;
@@ -513,17 +529,17 @@
     else caderno.scrollTop=folha.offsetTop+o[1]*escala;
     indicaPagina();
   }
-  caderno.addEventListener('scroll',indicaPagina,{passive:true});
+  caderno.addEventListener('scroll',function(){ posiciona(false); indicaPagina(); },{passive:true});
   // página sob o ponteiro (no vão, a mais próxima)
   function paginaDoPonto(ev){
-    var r=cv.getBoundingClientRect();
+    var r=folha.getBoundingClientRect();
     var dx=(ev.clientX-r.left)/escala, dy=(ev.clientY-r.top)/escala;
     var p=doc.dir==='h' ? Math.floor((dx+VAO/2)/(W+VAO)) : Math.floor((dy+VAO/2)/(PH+VAO));
     return Math.min(doc.pag-1, Math.max(0,p));
   }
   // ponto na coluna contínua, preso à página onde o traço começou
   function ponto(ev){
-    var r=cv.getBoundingClientRect(), o=origem(pgAtual);
+    var r=folha.getBoundingClientRect(), o=origem(pgAtual);
     var pr=ev.pointerType==='pen' ? (ev.pressure||0.5) : 0.5;
     var lx=Math.min(W, Math.max(0,(ev.clientX-r.left)/escala-o[0]));
     var ly=Math.min(PH-0.1, Math.max(0,(ev.clientY-r.top)/escala-o[1]));
@@ -587,6 +603,7 @@
     var r=caderno.getBoundingClientRect();
     caderno.scrollLeft=folha.offsetLeft+lx*escala-(cx-r.left-caderno.clientLeft);
     caderno.scrollTop=folha.offsetTop+ly*escala-(cy-r.top-caderno.clientTop);
+    posiciona(false);
   }
   function zoomBotao(fator){
     if(travaZoom) return;
