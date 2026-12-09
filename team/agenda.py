@@ -23,6 +23,7 @@ PADRAO = {
     "ag_local": "",              # link do Teams ou sala
     "ag_organizador": "",        # e-mail que recebe os avisos (além da lista de participantes)
     "ag_offset_du": "1",         # regra geral: reunião N dias úteis após o prazo de entrega
+    "ag_max_remarcacoes": "5",   # remarcações por empresa no ciclo (0 = sem limite)
 }
 DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 
@@ -514,6 +515,35 @@ def enviar_teste(email, company_id):
              f"Link da página que a empresa usa: {url_para_empresa(company_id) or '(agendamento desligado)'}\n")
     return alerts.send_email(email, f"[TESTE] Reunião confirmada: Controladoria J&F — {quando}",
                              corpo, lista=True, calendario=convite), quando
+
+
+def limite_remarcacoes():
+    """Máximo de remarcações por empresa no ciclo; 0 = sem limite."""
+    try:
+        return max(0, int(cfg("ag_max_remarcacoes")))
+    except (TypeError, ValueError):
+        return 0
+
+
+def remarcacoes_do_ciclo(company_id, comp=None):
+    """Quantas reuniões reais da empresa foram canceladas no ciclo atual (cada cancelamento é uma
+    remarcação, venha da empresa ou da Controladoria)."""
+    if not company_id:
+        return 0
+    ini = datetime.combine(inicio_do_ciclo(comp), time(0, 0))
+    return Reuniao.query.filter(Reuniao.company_id == company_id, Reuniao.status == "cancelada",
+                                db.or_(Reuniao.teste.is_(False), Reuniao.teste.is_(None)),
+                                Reuniao.inicio >= ini).count()
+
+
+def situacao_remarcacao(r):
+    """Para a página de cancelamento da empresa: {limite, usadas, bloqueada, ultima}.
+    `ultima` = o cancelamento que ela está prestes a fazer é a última remarcação permitida."""
+    lim = limite_remarcacoes()
+    usadas = remarcacoes_do_ciclo(r.company_id) if (r.company_id and not r.teste) else 0
+    return {"limite": lim, "usadas": usadas,
+            "bloqueada": bool(lim) and usadas >= lim,
+            "ultima": bool(lim) and usadas == lim - 1}
 
 
 def reuniao_do_ciclo(company_id, comp=None):

@@ -162,6 +162,8 @@
         <input class="input" type="number" name="duracao" min="10" max="240" value="{{ cfg('ag_duracao') }}"/></div>
       <div class="form-row"><label class="field-label">Antecedência mínima (horas)</label>
         <input class="input" type="number" name="antecedencia" min="0" max="720" value="{{ cfg('ag_antecedencia_h') }}"/></div>
+      <div class="form-row"><label class="field-label">Máximo de remarcações por empresa no ciclo (0 = sem limite)</label>
+        <input class="input" type="number" name="max_remarcacoes" min="0" max="99" value="{{ cfg('ag_max_remarcacoes') }}"/></div>
       <div class="form-row"><label class="field-label">Até quantos dias à frente</label>
         <input class="input" type="number" name="janela" min="1" max="180" value="{{ cfg('ag_janela_dias') }}"/></div>
       <div class="form-row" style="grid-column:1/-1;"><label class="field-label">E-mails sempre copiados (separados por ; — sem limite)</label>

@@ -39,8 +39,14 @@
   <div class="card {{ 'ok' if feito_cancel }}">
     {% if feito_cancel or cancelar.status == 'cancelada' %}
       <p><strong>Reunião cancelada.</strong> Os participantes receberam o aviso.</p>
+    {% elif sit and sit.bloqueada %}
+      <p>{{ titulo }}<br><strong>{{ cancelar.inicio.strftime('%d/%m/%Y') }} às {{ cancelar.inicio.strftime('%H:%M') }}</strong></p>
+      <p><strong>Esta reunião já foi remarcada {{ sit.usadas }} vez(es), o limite permitido.</strong>
+        Para mudar o horário novamente, fale com a Controladoria: <a href="mailto:{{ contato }}">{{ contato }}</a>.</p>
     {% else %}
       <p>{{ titulo }}<br><strong>{{ cancelar.inicio.strftime('%d/%m/%Y') }} às {{ cancelar.inicio.strftime('%H:%M') }}</strong></p>
+      {% if sit and sit.ultima %}<p><strong>Atenção: esta é a última remarcação permitida.</strong>
+        Depois dela, para mudar o horário será preciso falar com a Controladoria: <a href="mailto:{{ contato }}">{{ contato }}</a>.</p>{% endif %}
       <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <button type="submit">Cancelar esta reunião</button></form>
       <p class="muted">Para remarcar, cancele e escolha um novo horário pelo link do e-mail original.</p>

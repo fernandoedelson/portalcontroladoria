@@ -209,6 +209,9 @@ def register_agenda_routes(app):
         off = f.get("offset_du", type=int)
         if off is not None and 0 <= off <= 15:
             set_setting("ag_offset_du", str(off))
+        mr = f.get("max_remarcacoes", type=int)
+        if mr is not None and 0 <= mr <= 99:
+            set_setting("ag_max_remarcacoes", str(mr))
         set_setting("ag_titulo", (f.get("titulo") or "").strip()[:120] or agenda.PADRAO["ag_titulo"])
         set_setting("ag_local", (f.get("local") or "").strip()[:240])
         set_setting("ag_organizador", ";".join(agenda.emails_da_lista(f.get("organizador"))))
@@ -648,10 +651,12 @@ def register_agenda_routes(app):
 
     @app.route("/agendar/cancelar/<token>", methods=["GET", "POST"])
     def agendar_cancelar(token):
+        from team import avisos_empresas as av
         r = Reuniao.query.filter_by(token_cancelar=token).first() or abort(404)
         feito = False
-        if request.method == "POST" and r.status == "marcada":
+        sit = agenda.situacao_remarcacao(r) if r.status == "marcada" else None
+        if request.method == "POST" and r.status == "marcada" and not (sit and sit["bloqueada"]):
             agenda.cancelar(r)
             feito = True
-        return render_template("agendar.html", cancelar=r, feito_cancel=feito,
-                               titulo=agenda.cfg("ag_titulo"))
+        return render_template("agendar.html", cancelar=r, feito_cancel=feito, sit=sit,
+                               contato=av.COPIA_CONTROLADORIA, titulo=agenda.cfg("ag_titulo"))

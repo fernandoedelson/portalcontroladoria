@@ -371,7 +371,8 @@ def tabela_reunioes(comp, q):
             linhas.append({"empresa": c, "resp": agenda.membro_da_empresa(c.id), "pode": True,
                            "dia": agenda.dia_reuniao(c.id, comp), "reuniao": reu,
                            "extra": len(agenda.dias_reuniao(c.id, comp)) > 1,
-                           "avisar": bool(c.avisar_prazo)})
+                           "avisar": bool(c.avisar_prazo),
+                           "remarc": agenda.remarcacoes_do_ciclo(c.id, comp), "limite": agenda.limite_remarcacoes()})
     linhas.sort(key=lambda x: (x["reuniao"] is None, x["reuniao"].inicio if x["reuniao"] else datetime.max,
                                x["empresa"].name))
     return {"linhas": linhas, "agendadas": sum(1 for x in linhas if x["reuniao"]), "total": len(linhas)}

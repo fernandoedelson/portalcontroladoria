@@ -23,7 +23,7 @@
   </div>
   <p class="text-muted text-sm mb-1">Acompanhamento para a liderança. Agendas separadas por responsável: reuniões de clusters diferentes podem coincidir no horário. Quem é do time pode marcar a reunião à mão (por telefone, p.ex.): o convite sai a todos os envolvidos da empresa.</p>
   <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th scope="col">Empresa</th><th scope="col">Responsável</th><th scope="col">Dia previsto</th><th scope="col">Reunião agendada</th><th scope="col">Marcar à mão</th><th scope="col">2º dia</th></tr></thead>
+    <thead><tr><th scope="col">Empresa</th><th scope="col">Responsável</th><th scope="col">Dia previsto</th><th scope="col">Reunião agendada</th><th scope="col" title="Reuniões canceladas no ciclo atual">Remarcações</th><th scope="col">Marcar à mão</th><th scope="col">2º dia</th></tr></thead>
     <tbody>
     {% for x in reunioes.linhas %}
     <tr data-avisar="{{ 1 if x.avisar else 0 }}" data-ag="{{ 1 if x.reuniao else 0 }}">
@@ -32,6 +32,7 @@
       <td class="text-sm">{{ ['seg','ter','qua','qui','sex','sáb','dom'][x.dia.weekday()] ~ ' ' ~ x.dia.strftime('%d/%m') if x.dia else '—' }}</td>
       <td>{% if x.reuniao %}<span class="rf-leg rf-entregue">{{ x.reuniao.inicio.strftime('%d/%m') }} às {{ x.reuniao.inicio.strftime('%H:%M') }}</span>
         {% else %}<span class="rf-leg rf-pendente">não agendada</span>{% endif %}</td>
+      <td class="text-sm">{% if x.remarc %}<span {% if x.limite and x.remarc >= x.limite %}class="rf-leg rf-atrasada" title="Limite atingido: só a Controladoria remarca"{% endif %}>{{ x.remarc }}{{ ' de ' ~ x.limite if x.limite }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
       <td>{% if x.reuniao and not x.reuniao.link_id %}
           <span class="text-sm text-muted">marcada à mão</span>
           {% if x.pode %}<form method="post" action="/agenda/manual/{{ x.reuniao.id }}/remover" style="display:inline;"
