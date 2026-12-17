@@ -127,6 +127,8 @@ document.querySelectorAll('.cobertura-bloco').forEach(function(b){
         <td class="text-sm text-muted">{{ a.note or '' }}</td>
         <td>
           {% if eu_gestor %}
+          {% set dp = desc_pend.get(a.id) %}
+          {% if dp %}<a href="#pend-{{ a.id }}" class="st st-atrasada" style="display:inline-block;margin-bottom:.4rem;text-decoration:none;">{{ dp|length }} atividade(s) ficam descobertas ↓</a>{% else %}<span class="text-sm text-muted" style="display:block;margin-bottom:.4rem;">Nada fica descoberto</span>{% endif %}
           <div class="flex gap-1">
             <form method="post" action="/ausencia/{{ a.id }}/decidir">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
@@ -149,6 +151,14 @@ document.querySelectorAll('.cobertura-bloco').forEach(function(b){
           {% endif %}
         </td>
       </tr>
+      {% if eu_gestor and desc_pend.get(a.id) %}
+      <tr id="pend-{{ a.id }}"><td colspan="6" style="background:var(--bg-soft,#faf8f2);">
+        <details open><summary style="cursor:pointer;font-weight:600;">Atividades de {{ a.member.name }} que ficam sem responsável ({{ desc_pend[a.id]|length }})</summary>
+          <table class="tbl" style="margin-top:.5rem;"><thead><tr><th scope="col">Atividade</th><th scope="col">Empresa</th><th scope="col">Vence</th><th scope="col">Situação</th></tr></thead>
+          <tbody>{% for x in desc_pend[a.id] %}<tr><td>{{ x.titulo }}</td><td class="text-sm text-muted">{{ x.empresa or '—' }}</td><td class="text-sm">{{ x.due.strftime('%d/%m/%Y') }}</td><td class="text-sm">{{ 'Já criada' if x.real else ('Prevista · macro ' ~ x.macro if x.macro else 'Prevista · cronograma') }}</td></tr>{% endfor %}</tbody></table>
+          <p class="help-txt mt-1">Depois de aprovar, o quadro “Atividades descobertas” abaixo permite escolher quem cobre.</p>
+        </details></td></tr>
+      {% endif %}
     {% endfor %}</tbody></table></div>
 </div>
 {% endif %}

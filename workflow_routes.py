@@ -505,7 +505,13 @@ def register_workflow_routes(app):
             acts = cobertura.descobertas(a.member_id, a.start_date, a.end_date, absence_id=a.id)
             if acts:
                 descobertas[a.id] = acts
-        return render_template("team/ausencias.html", futuras=futuras,
+        desc_pend = {}
+        if eu_gestor:                           # o gestor vê o impacto ANTES de aprovar
+            for a in pendentes:
+                acts = cobertura.descobertas(a.member_id, a.start_date, a.end_date)
+                if acts:
+                    desc_pend[a.id] = acts
+        return render_template("team/ausencias.html", futuras=futuras, desc_pend=desc_pend,
                                passadas=passadas, membros=membros, hoje=hoje,
                                comp=comp, risco=risco, descobertas=descobertas,
                                pendentes=pendentes, aguardando_retorno=aguardando_retorno,
