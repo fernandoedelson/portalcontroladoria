@@ -57,8 +57,49 @@
     <div class="form-row" style="align-self:end;">
       <button class="btn btn-primary" type="submit">{{ 'Registrar (aprovada)' if eu_gestor else 'Solicitar' }}</button></div>
   </form>
+  <div id="previa-cob" class="previa-cob" hidden aria-live="polite">
+    <div class="previa-cob-h" id="previa-cob-h"></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Atividade</th><th scope="col">Empresa</th><th scope="col">Vence</th><th scope="col">Situação</th></tr></thead>
+      <tbody id="previa-cob-corpo"></tbody></table></div>
+    <p class="help-txt mt-1" id="previa-cob-rodape"></p>
+  </div>
   {% endif %}
 </div>
+<style>
+  .previa-cob{margin-top:1rem;border:1px solid var(--border,#d9d4c7);border-radius:10px;padding:.8rem 1rem;}
+  .previa-cob-h{font-weight:600;margin-bottom:.5rem;}
+  .previa-cob.ok{border-color:#9bc5a8;} .previa-cob.alerta{border-color:#d6a640;}
+</style>
+<script>
+(function(){
+  var f=document.querySelector('form.adm-grid'); if(!f) return;
+  var box=document.getElementById('previa-cob'), h=document.getElementById('previa-cob-h'),
+      corpo=document.getElementById('previa-cob-corpo'), rod=document.getElementById('previa-cob-rodape'), t=null, seq=0;
+  function val(n){ var e=f.elements[n]; return e?e.value:''; }
+  function atualiza(){
+    var ini=val('start_date'), fim=val('end_date'), mem=val('member_id');
+    if(!ini||!fim||(f.elements['member_id'] && !mem)){ box.hidden=true; return; }
+    var meu=++seq;
+    fetch('/ausencias/previa?member_id='+encodeURIComponent(mem)+'&start_date='+ini+'&end_date='+fim,{credentials:'same-origin'})
+      .then(function(r){return r.json();}).then(function(d){
+        if(meu!==seq||!d.ok) return;
+        box.hidden=false; corpo.textContent='';
+        if(!d.total){ box.className='previa-cob ok'; h.textContent='Nada fica descoberto nesse período, com base no plano atual.'; rod.textContent=''; return; }
+        box.className='previa-cob alerta';
+        h.textContent=d.total+' atividade(s) ficarão sem o responsável nesse período ('+d.reais+' já criada(s), '+(d.total-d.reais)+' prevista(s) pelo cronograma).';
+        d.itens.forEach(function(x){
+          var tr=document.createElement('tr');
+          [x.titulo, x.empresa||'—', x.due, x.real?'Já criada':(x.macro?'Prevista · macro '+x.macro:'Prevista · cronograma')].forEach(function(txt){
+            var td=document.createElement('td'); td.textContent=txt; tr.appendChild(td); });
+          corpo.appendChild(tr); });
+        rod.textContent=(d.total>d.itens.length?'Mostrando as '+d.itens.length+' primeiras. ':'')+
+          'Prevista = ainda não existe: o cronograma e as entidades de hoje a criarão no mês dela. Para cobrir, troque o responsável em Entidades (macros) ou no Cronograma.';
+      }).catch(function(){});
+  }
+  function agenda(){ clearTimeout(t); t=setTimeout(atualiza,350); }
+  ['member_id','start_date','end_date'].forEach(function(n){ var e=f.elements[n]; if(e) e.addEventListener('change',agenda); });
+})();
+</script>
 
 <!-- ===== solicitações pendentes ===== -->
 {% if pendentes %}
@@ -157,7 +198,9 @@
 <div class="card">
   <h2>Atividades descobertas nas férias {{ icone('alert') }}</h2>
   <p class="text-muted text-sm mb-2">Atividades com vencimento <strong>dentro do período de
-    ausência</strong> do responsável. Realoque antes das férias para não ficarem sem dono.</p>
+    ausência</strong> do responsável: as que já existem (dá para realocar aqui) e as
+    <strong>previstas</strong> pelo cronograma e pelas entidades de hoje, em meses que ainda não
+    têm atividades criadas (para cobrir, troque o responsável em Entidades ou no Cronograma).</p>
   {% for a in futuras %}
     {% set acts = descobertas.get(a.id) %}
     {% if acts %}
@@ -171,10 +214,12 @@
         <thead><tr><th scope="col">Atividade</th><th scope="col">Empresa</th><th scope="col">Vence</th><th scope="col">Realocar para</th></tr></thead>
         <tbody>{% for act in acts %}
           <tr>
-            <td><a href="/atividade/{{ act.id }}" style="text-decoration:none;color:var(--text);font-weight:500;">{{ act.title }}</a></td>
-            <td class="text-sm text-muted">{{ act.company.name if act.company else '—' }}</td>
-            <td class="text-sm">{{ act.due_date.strftime('%d/%m/%Y') }}</td>
+            <td>{% if act.real %}<a href="/atividade/{{ act.id }}" style="text-decoration:none;color:var(--text);font-weight:500;">{{ act.titulo }}</a>
+              {% else %}<span style="font-weight:500;">{{ act.titulo }}</span> <span class="badge-soft" title="Ainda não existe: será criada no mês dela pelo cronograma de hoje">prevista</span>{% endif %}</td>
+            <td class="text-sm text-muted">{{ act.empresa or '—' }}</td>
+            <td class="text-sm">{{ act.due.strftime('%d/%m/%Y') }}</td>
             <td>
+              {% if act.real %}
               <form method="post" action="/atividade/{{ act.id }}/reatribuir" class="flex gap-1 items-center">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 <select class="input" name="member_id" style="width:auto;min-width:150px;" onchange="this.form.submit()">
@@ -182,6 +227,8 @@
                   {% for m in membros %}{% if m.id != a.member_id %}<option value="{{ m.id }}">{{ m.name }}</option>{% endif %}{% endfor %}
                 </select>
               </form>
+              {% elif act.macro %}<a class="text-sm" href="/admin?tab=carteira">Trocar o responsável em Entidades</a>
+              {% else %}<a class="text-sm" href="/cronograma">Trocar o responsável no Cronograma</a>{% endif %}
             </td>
           </tr>
         {% endfor %}</tbody></table></div>

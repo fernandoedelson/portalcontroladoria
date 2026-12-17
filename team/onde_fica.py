@@ -35,7 +35,7 @@ CATALOGO = [
     ("Time e planejamento", "Metas e medição dos indicadores", "Time e planejamento › Indicadores & Metas", "/indicadores", "indicador meta medir peso"),
     ("Time e planejamento", "Projetos, marcos e responsáveis", "Time e planejamento › Projetos", "/projetos", "projeto marco"),
     ("Time e planejamento", "Carga de trabalho de cada pessoa", "Time e planejamento › Capacidade", "/capacidade", "capacidade carga horas"),
-    ("Time e planejamento", "Pedir ou aprovar férias e ausências", "Time e planejamento › Férias e Ausências", "/ausencias", "ferias ausencia folga aprovar"),
+    ("Time e planejamento", "Pedir ou aprovar férias e ver o que fica descoberto", "Time e planejamento › Férias e Ausências", "/ausencias", "ferias ausencia folga aprovar descoberta cobertura sem responsavel"),
     ("Time e planejamento", "O que ficou definido nas reuniões", "Time e planejamento › Definições Gerais", "/definicoes", "definicoes regras decisoes"),
     ("Time e planejamento", "Atas de reunião", "Time e planejamento › Atas", "/atas", "ata reuniao"),
     ("Configurações", "Listas de e-mail (líderes, protocolo, report)", "Configurações › Comunicação", "/comunicacao#listas", "lista destinatarios lideres protocolo"),

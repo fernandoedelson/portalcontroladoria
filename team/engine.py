@@ -231,6 +231,44 @@ def generate_closing_activities(competency, created_by=None):
     return criadas, atualizadas, removidas, preservadas
 
 
+def plano_do_mes(competency):
+    """O que o cronograma ATUAL geraria para a competência, sem gravar nada.
+
+    Espelha a parte "conjunto desejado" de generate_closing_activities (há teste de paridade).
+    Retorna lista de dicts: it (item do cronograma), company_id, member_id, due, provisional."""
+    from team.models import CompanyAssignment
+    from team.models_workflow import Segment
+    items = (ClosingTemplateItem.query.filter_by(active=True)
+             .order_by(ClosingTemplateItem.sort_order, ClosingTemplateItem.id).all())
+    assigns = (CompanyAssignment.query.join(Company)
+               .filter(Company.active.is_(True)).all())
+    by_company = {a.company_id: a for a in assigns}
+    prazo_seg = {sg.name: (sg.prazo_du or 5) for sg in Segment.query.all()}
+    out = []
+    for it in items:
+        rule = {"base": it.due_base, "offset": it.due_offset, "codes": it.insumo_codes}
+        due, provisional = compute_due(rule, competency)
+        if it.macro:
+            alvos = [(a.company_id, a.member_id) for a in assigns if it.macro in a.deliverables]
+        elif it.per_company:
+            alvos = [(a.company_id, a.member_id or it.member_id) for a in assigns]
+        elif it.company_ids:
+            alvos = []
+            for cid in it.company_ids:
+                a = by_company.get(cid)
+                alvos.append((cid, (a.member_id if a else None) or it.member_id))
+        else:
+            alvos = [(None, it.member_id)]
+        for cid, mid in alvos:
+            d_due, d_prov = due, provisional
+            if it.macro:
+                a = by_company.get(cid)
+                du = prazo_seg.get(a.segment if a else None, 5)
+                d_due, d_prov = compute_due({"base": "fixed_bd", "offset": du, "codes": []}, competency)
+            out.append({"it": it, "company_id": cid, "member_id": mid, "due": d_due, "provisional": d_prov})
+    return out
+
+
 def ensure_competency(year, month, nth=5, nth_cons=8):
     """Garante a Competency de (year, month) — cria 'planejada' se faltar.
 

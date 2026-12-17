@@ -446,6 +446,13 @@ def register_workflow_routes(app):
                           f"as atividades.", "warning")
                 else:
                     flash("Ausência registrada (aprovada).", "success")
+                from team import cobertura
+                desc = cobertura.descobertas(mid, ini, fim)
+                if desc:
+                    prev = sum(1 for x in desc if not x["real"])
+                    flash(f"{len(desc)} atividade(s) ficarão sem o responsável nesse período "
+                          f"({len(desc) - prev} já criada(s) e {prev} prevista(s) pelo cronograma). "
+                          f"Veja em “Atividades descobertas” abaixo.", "warning")
             else:
                 # profissional SOLICITA a própria (precisa de aprovação)
                 if not meu_membro:
@@ -493,13 +500,9 @@ def register_workflow_routes(app):
                          .filter(Activity.status.in_(ABERTAS)).count())
                     risco.append({"a": a, "n": n})
         descobertas = {}
+        from team import cobertura
         for a in futuras:
-            acts = (Activity.query.filter_by(member_id=a.member_id)
-                    .filter(Activity.status.in_(ABERTAS))
-                    .filter(Activity.due_date.isnot(None))
-                    .filter(Activity.due_date >= a.start_date)
-                    .filter(Activity.due_date <= a.end_date)
-                    .order_by(Activity.due_date).all())
+            acts = cobertura.descobertas(a.member_id, a.start_date, a.end_date)
             if acts:
                 descobertas[a.id] = acts
         return render_template("team/ausencias.html", futuras=futuras,
@@ -507,6 +510,23 @@ def register_workflow_routes(app):
                                comp=comp, risco=risco, descobertas=descobertas,
                                pendentes=pendentes, aguardando_retorno=aguardando_retorno,
                                eu_gestor=eu_gestor, meu_membro=meu_membro)
+
+    @app.route("/ausencias/previa")
+    @any_team_required
+    def wf_ausencias_previa():
+        """Prévia (antes de salvar): o que ficaria descoberto na pessoa e no período escolhidos."""
+        from team import cobertura
+        meu = _member_of_current_user()
+        mid = _int(request.args.get("member_id")) if current_user.is_controladoria else (meu.id if meu else None)
+        try:
+            ini = datetime.strptime(request.args.get("start_date", ""), "%Y-%m-%d").date()
+            fim = datetime.strptime(request.args.get("end_date", ""), "%Y-%m-%d").date()
+        except ValueError:
+            return jsonify(ok=False)
+        itens = cobertura.descobertas(mid, ini, fim)
+        return jsonify(ok=True, total=len(itens), reais=sum(1 for x in itens if x["real"]),
+                       itens=[{"titulo": x["titulo"], "empresa": x["empresa"], "due": x["due"].strftime("%d/%m/%Y"),
+                               "real": x["real"], "macro": x["macro"]} for x in itens[:150]])
 
     @app.route("/ausencia/<int:aid>/decidir", methods=["POST"])
     @team_required
