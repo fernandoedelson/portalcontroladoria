@@ -182,6 +182,14 @@ def generate_closing_activities(competency, created_by=None):
             desejado[(it.id, cid)] = {"it": it, "member_id": mid, "due": d_due,
                                       "prov": d_prov, "rule": d_rule}
 
+    # 1b) coberturas combinadas para ausências aprovadas (substituto escolhido antes de gerar)
+    from team.models_workflow import AbsenceCover, Absence
+    for cv in (AbsenceCover.query.join(Absence, Absence.id == AbsenceCover.absence_id)
+               .filter(Absence.status == "aprovada").all()):
+        d = desejado.get((cv.template_id, cv.company_id))
+        if d and d["due"] == cv.due_date:
+            d["member_id"] = cv.member_id
+
     # 2) reconcilia com o que já existe (só atividades geradas por template)
     existentes = Activity.query.filter_by(
         competency_id=competency.id, origin="template").all()

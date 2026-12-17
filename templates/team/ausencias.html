@@ -66,6 +66,10 @@
   {% endif %}
 </div>
 <style>
+  .cob-modo{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center;margin:.5rem 0;}
+  .cob-flag{font-weight:600;cursor:pointer;}
+  .cobertura-bloco:not(.varios) .cob-col{display:none;}
+  .cobertura-bloco.varios .cob-unico{display:none;}
   .previa-cob{margin-top:1rem;border:1px solid var(--border,#d9d4c7);border-radius:10px;padding:.8rem 1rem;}
   .previa-cob-h{font-weight:600;margin-bottom:.5rem;}
   .previa-cob.ok{border-color:#9bc5a8;} .previa-cob.alerta{border-color:#d6a640;}
@@ -99,6 +103,13 @@
   function agenda(){ clearTimeout(t); t=setTimeout(atualiza,350); }
   ['member_id','start_date','end_date'].forEach(function(n){ var e=f.elements[n]; if(e) e.addEventListener('change',agenda); });
 })();
+</script>
+<script>
+document.querySelectorAll('.cobertura-bloco').forEach(function(b){
+  var ck=b.querySelector('.cob-varios');
+  function ap(){ b.classList.toggle('varios', ck.checked); }
+  ck.addEventListener('change',ap); ap();
+});
 </script>
 
 <!-- ===== solicitações pendentes ===== -->
@@ -198,41 +209,47 @@
 <div class="card">
   <h2>Atividades descobertas nas férias {{ icone('alert') }}</h2>
   <p class="text-muted text-sm mb-2">Atividades com vencimento <strong>dentro do período de
-    ausência</strong> do responsável: as que já existem (dá para realocar aqui) e as
-    <strong>previstas</strong> pelo cronograma e pelas entidades de hoje, em meses que ainda não
-    têm atividades criadas (para cobrir, troque o responsável em Entidades ou no Cronograma).</p>
+    ausência</strong> do responsável: as que já existem e as <strong>previstas</strong> pelo
+    cronograma e pelas entidades de hoje, em meses ainda sem atividades. Por padrão uma pessoa assume
+    tudo; marque “mais de um responsável” para diluir atividade por atividade. As previstas
+    nascem com o substituto quando o mês for gerado.</p>
   {% for a in futuras %}
     {% set acts = descobertas.get(a.id) %}
     {% if acts %}
-    <div class="cobertura-bloco">
+    {% set cobrem = acts|selectattr('cobre')|map(attribute='cobre')|list %}
+    <form method="post" action="/ausencia/{{ a.id }}/cobrir" class="cobertura-bloco" {% if loop.first %}id="descobertas"{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
       <div class="cobertura-h">
         <span class="member-cell"><span class="mini-av" style="background:{{ a.member.color }}">{{ a.member.initials }}</span>{{ a.member.name }}</span>
         <span class="badge-soft">{{ a.kind_pt }} · {{ a.start_date.strftime('%d/%m') }} a {{ a.end_date.strftime('%d/%m') }}</span>
         <span class="st st-atrasada">{{ acts|length }} descoberta(s)</span>
       </div>
+      <div class="cob-modo">
+        <label class="cob-flag"><input type="checkbox" class="cob-varios" name="modo" value="varios" {{ 'checked' if cobrem|unique|list|length > 1 }}/> Mais de um responsável (escolher por atividade)</label>
+        <span class="cob-unico">Quem assume tudo:
+          <select class="input" name="member_id_todos" style="width:auto;min-width:170px;">
+            <option value="">— escolher —</option>
+            {% for m in membros %}{% if m.id != a.member_id %}<option value="{{ m.id }}" {{ 'selected' if cobrem|unique|list|length == 1 and cobrem[0] == m.id }}>{{ m.name }}</option>{% endif %}{% endfor %}
+          </select></span>
+        <button class="btn btn-primary btn-sm" type="submit">Salvar cobertura</button>
+      </div>
       <div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th scope="col">Atividade</th><th scope="col">Empresa</th><th scope="col">Vence</th><th scope="col">Realocar para</th></tr></thead>
+        <thead><tr><th scope="col">Atividade</th><th scope="col">Empresa</th><th scope="col">Vence</th><th scope="col" class="cob-col">Quem cobre</th></tr></thead>
         <tbody>{% for act in acts %}
           <tr>
             <td>{% if act.real %}<a href="/atividade/{{ act.id }}" style="text-decoration:none;color:var(--text);font-weight:500;">{{ act.titulo }}</a>
               {% else %}<span style="font-weight:500;">{{ act.titulo }}</span> <span class="badge-soft" title="Ainda não existe: será criada no mês dela pelo cronograma de hoje">prevista</span>{% endif %}</td>
             <td class="text-sm text-muted">{{ act.empresa or '—' }}</td>
             <td class="text-sm">{{ act.due.strftime('%d/%m/%Y') }}</td>
-            <td>
-              {% if act.real %}
-              <form method="post" action="/atividade/{{ act.id }}/reatribuir" class="flex gap-1 items-center">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <select class="input" name="member_id" style="width:auto;min-width:150px;" onchange="this.form.submit()">
-                  <option value="">— escolher —</option>
-                  {% for m in membros %}{% if m.id != a.member_id %}<option value="{{ m.id }}">{{ m.name }}</option>{% endif %}{% endfor %}
-                </select>
-              </form>
-              {% elif act.macro %}<a class="text-sm" href="/admin?tab=carteira">Trocar o responsável em Entidades</a>
-              {% else %}<a class="text-sm" href="/cronograma">Trocar o responsável no Cronograma</a>{% endif %}
+            <td class="cob-col">
+              <select class="input" name="c_{{ act.chave }}" style="width:auto;min-width:150px;">
+                <option value="">— sem cobertura —</option>
+                {% for m in membros %}{% if m.id != a.member_id %}<option value="{{ m.id }}" {{ 'selected' if act.cobre == m.id }}>{{ m.name }}</option>{% endif %}{% endfor %}
+              </select>
             </td>
           </tr>
         {% endfor %}</tbody></table></div>
-    </div>
+    </form>
     {% endif %}
   {% endfor %}
 </div>

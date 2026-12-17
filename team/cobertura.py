@@ -44,10 +44,11 @@ def _meses(ini, fim):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
-def descobertas(member_id, ini, fim):
+def descobertas(member_id, ini, fim, absence_id=None):
     """Itens que ficariam sem o responsável entre ini e fim (inclusive), ordenados por vencimento.
 
-    Cada item: titulo, empresa, due, real (True = atividade já existe), id, macro, onde."""
+    Cada item: titulo, empresa, due, real (True = atividade já existe), id, macro, chave, cobre
+    (substituto já combinado, só para previstas, quando absence_id é dado)."""
     if not member_id or not ini or not fim:
         return []
     if fim < ini:
@@ -59,8 +60,14 @@ def descobertas(member_id, ini, fim):
              .order_by(Activity.due_date).all())
     for a in reais:
         itens.append({"titulo": a.title, "empresa": a.company.name if a.company else "",
-                      "due": a.due_date, "real": True, "id": a.id, "macro": None})
+                      "due": a.due_date, "real": True, "id": a.id, "macro": None,
+                      "chave": f"a{a.id}", "cobre": None})
     from models import Company
+    from team.models_workflow import AbsenceCover
+    cobre = {}
+    if absence_id:
+        cobre = {(v.template_id, v.company_id, v.due_date): v.member_id
+                 for v in AbsenceCover.query.filter_by(absence_id=absence_id).all()}
     nomes = {}
     for y, m in _meses(ini, fim):
         comp = _competencia(y, m)
@@ -78,6 +85,8 @@ def descobertas(member_id, ini, fim):
                 c = db.session.get(Company, cid)
                 nomes[cid] = c.name if c else ""
             itens.append({"titulo": p["it"].title, "empresa": nomes.get(cid, ""), "due": p["due"],
-                          "real": False, "id": None, "macro": p["it"].macro})
+                          "real": False, "id": None, "macro": p["it"].macro,
+                          "chave": f"t{p['it'].id}_{cid or 0}_{p['due'].isoformat()}",
+                          "cobre": cobre.get((p["it"].id, cid, p["due"]))})
     itens.sort(key=lambda x: (x["due"], x["titulo"], x["empresa"]))
     return itens

@@ -502,7 +502,7 @@ def register_workflow_routes(app):
         descobertas = {}
         from team import cobertura
         for a in futuras:
-            acts = cobertura.descobertas(a.member_id, a.start_date, a.end_date)
+            acts = cobertura.descobertas(a.member_id, a.start_date, a.end_date, absence_id=a.id)
             if acts:
                 descobertas[a.id] = acts
         return render_template("team/ausencias.html", futuras=futuras,
@@ -565,6 +565,50 @@ def register_workflow_routes(app):
         flash(f"Retorno de {a.member.name} confirmado.", "success")
         return redirect(url_for("wf_ausencias"))
 
+    @app.route("/ausencia/<int:aid>/cobrir", methods=["POST"])
+    @team_required
+    def wf_ausencia_cobrir(aid):
+        """Define quem cobre as atividades descobertas de uma ausência.
+
+        modo=unico: uma pessoa assume tudo. modo=varios: cada atividade tem a sua (campo c_<chave>).
+        Atividade já criada é reatribuída na hora; a prevista fica combinada e nasce com o substituto."""
+        from team import cobertura
+        from team.models_workflow import AbsenceCover
+        ab = db.session.get(Absence, aid) or abort(404)
+        itens = cobertura.descobertas(ab.member_id, ab.start_date, ab.end_date, absence_id=ab.id)
+        unico = request.form.get("modo") != "varios"
+        todos = _int(request.form.get("member_id_todos"))
+        nome = {m.id: m.name for m in TeamMember.query.all()}
+        reat = prev = 0
+        for it in itens:
+            novo = todos if unico else _int(request.form.get("c_" + it["chave"]))
+            if novo == ab.member_id:
+                novo = None
+            if it["real"]:
+                a = db.session.get(Activity, it["id"])
+                if novo and a and a.member_id != novo:
+                    a.member_id = novo
+                    db.session.add(ActivityNote(
+                        activity_id=a.id, user_id=current_user.id, kind="sistema",
+                        body=f"Repassada de {nome.get(ab.member_id, '—')} para {nome.get(novo, '—')} "
+                             f"(cobertura de {ab.kind_pt.lower()})."))
+                    reat += 1
+                continue
+            tid, cid, dd = it["chave"][1:].split("_", 2)
+            cid = int(cid) or None
+            dd = date.fromisoformat(dd)
+            AbsenceCover.query.filter_by(absence_id=ab.id, template_id=int(tid), company_id=cid,
+                                         due_date=dd).delete()
+            if novo:
+                db.session.add(AbsenceCover(absence_id=ab.id, template_id=int(tid), company_id=cid,
+                                            due_date=dd, member_id=novo))
+                prev += 1
+        db.session.commit()
+        log_audit(current_user.id, "ausencia_cobertura", "absence", str(aid))
+        flash(f"Cobertura salva: {reat} atividade(s) reatribuída(s) agora e {prev} prevista(s) "
+              f"combinada(s) para quando forem criadas.", "success")
+        return redirect(url_for("wf_ausencias") + "#descobertas")
+
     @app.route("/ausencia/<int:aid>/excluir", methods=["POST"])
     @any_team_required
     def wf_ausencia_delete(aid):
@@ -574,6 +618,8 @@ def register_workflow_routes(app):
             m = _member_of_current_user()
             if not m or a.member_id != m.id or a.status != "solicitada":
                 abort(403)
+        from team.models_workflow import AbsenceCover
+        AbsenceCover.query.filter_by(absence_id=a.id).delete()
         db.session.delete(a)
         db.session.commit()
         flash("Ausência removida.", "success")

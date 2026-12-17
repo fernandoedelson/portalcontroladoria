@@ -792,3 +792,18 @@ class Feriado(db.Model):
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint("data", "tipo", name="uq_feriado_data_tipo"),)
+
+
+class AbsenceCover(db.Model):
+    """Quem cobre, durante uma ausência, uma atividade que AINDA NÃO FOI GERADA.
+
+    Chave: item do cronograma + empresa + vencimento. Quando o mês é gerado, a atividade já nasce com
+    o substituto como responsável (engine.generate_closing_activities)."""
+    __tablename__ = "absence_covers"
+    id = db.Column(db.Integer, primary_key=True)
+    absence_id = db.Column(db.Integer, db.ForeignKey("absences.id"), nullable=False, index=True)
+    template_id = db.Column(db.Integer, nullable=False)
+    company_id = db.Column(db.Integer)
+    due_date = db.Column(db.Date, nullable=False)
+    member_id = db.Column(db.Integer, db.ForeignKey("team_members.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
